@@ -73,9 +73,15 @@ export default function ReservationDetailPage() {
     // Load units for room move
     api.get("/units").then((res) => {
       const all = res.data?.data || res.data || [];
-      const bookable = all.filter(
-        (u) => u.unit_category === "DORM_BED" || u.unit_category === "PRIVATE_ROOM"
-      );
+      const bookable = [];
+      all.forEach((u) => {
+        if (u.unit_category === "PRIVATE_ROOM" || u.unit_category === "DORM_BED") {
+          bookable.push(u);
+        }
+        if (u.beds && Array.isArray(u.beds)) {
+          u.beds.forEach((b) => bookable.push(b));
+        }
+      });
       setUnits(bookable);
     });
   }, [id]);

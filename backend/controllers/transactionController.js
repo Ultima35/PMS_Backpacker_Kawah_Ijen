@@ -63,15 +63,17 @@ exports.create = async (req, res, next) => {
 
 exports.getAll = async (req, res, next) => {
   try {
-    const { start_date, end_date, type, reservation_id } = req.query;
+    const { date, start_date, end_date, type, reservation_id } = req.query;
     const where = {};
 
     if (type) where.transaction_type = type;
     if (reservation_id) where.reservation_id = reservation_id;
-    if (start_date && end_date) {
-      where.created_at = { [Op.between]: [new Date(start_date), new Date(end_date + ' 23:59:59')] };
+    if (date) {
+      where.created_at = { [Op.between]: [new Date(date + ' 00:00:00'), new Date(date + ' 23:59:59')] };
+    } else if (start_date && end_date) {
+      where.created_at = { [Op.between]: [new Date(start_date + ' 00:00:00'), new Date(end_date + ' 23:59:59')] };
     } else if (start_date) {
-      where.created_at = { [Op.gte]: new Date(start_date) };
+      where.created_at = { [Op.gte]: new Date(start_date + ' 00:00:00') };
     } else if (end_date) {
       where.created_at = { [Op.lte]: new Date(end_date + ' 23:59:59') };
     }

@@ -50,7 +50,8 @@ export default function TransactionsPage() {
   const fetchTransactions = async () => {
     try {
       const res = await api.get(`/transactions?date=${selectedDate}`);
-      setTransactions(res.data?.data || res.data || []);
+      const tData = res.data?.data || res.data || [];
+      setTransactions(Array.isArray(tData) ? tData : []);
     } catch (err) {
       console.error("Failed to load transactions:", err);
     } finally {

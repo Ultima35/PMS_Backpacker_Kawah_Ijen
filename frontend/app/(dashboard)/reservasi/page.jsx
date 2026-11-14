@@ -26,8 +26,10 @@ export default function ReservationsPage() {
           api.get("/reservations"),
           api.get("/booking-channels"),
         ]);
-        setReservations(resReservations.data?.data || resReservations.data || []);
-        setChannels(resChannels.data?.data || resChannels.data || []);
+        const resData = resReservations.data?.data || resReservations.data || [];
+        setReservations(Array.isArray(resData) ? resData : []);
+        const chData = resChannels.data?.data || resChannels.data || [];
+        setChannels(Array.isArray(chData) ? chData : []);
       } catch (err) {
         console.error("Failed to load reservations:", err);
       } finally {

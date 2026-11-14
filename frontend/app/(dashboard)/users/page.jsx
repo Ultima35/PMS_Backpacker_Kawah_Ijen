@@ -35,7 +35,8 @@ export default function UsersPage() {
     if (!isAdmin) return;
     try {
       const res = await api.get("/users");
-      setUsers(res.data?.data || res.data || []);
+      const uData = res.data?.data || res.data || [];
+      setUsers(Array.isArray(uData) ? uData : []);
     } catch (err) {
       console.error("Failed to load users:", err);
     } finally {

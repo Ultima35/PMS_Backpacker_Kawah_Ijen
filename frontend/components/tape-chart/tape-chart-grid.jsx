@@ -28,10 +28,16 @@ export default function TapeChartGrid({ units, availabilityData, startDate, days
     if (!availabilityData) return null;
     const dateStr = format(date, "yyyy-MM-dd");
 
+    const dataList = Array.isArray(availabilityData)
+      ? availabilityData
+      : (availabilityData?.units || availabilityData?.data || []);
+
+    if (!Array.isArray(dataList)) return null;
+
     // Search in availabilityData
-    for (const item of availabilityData) {
-      if (item.unit_id === unitId || item.unit?.id === unitId) {
-        if (item.stays) {
+    for (const item of dataList) {
+      if (item.unit_id === unitId || item.unit?.id === unitId || item.id === unitId) {
+        if (item.stays && Array.isArray(item.stays)) {
           const stay = item.stays.find((s) => s.stay_date === dateStr && s.stay_status === "ACTIVE");
           if (stay) return stay;
         }

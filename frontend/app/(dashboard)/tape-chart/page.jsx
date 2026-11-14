@@ -27,17 +27,23 @@ export default function TapeChartPage() {
       const resUnits = await api.get("/units");
       const allUnits = resUnits.data?.data || resUnits.data || [];
 
-      // Flatten units (if dorms return beds) or filter out parent dorm rooms that only act as containers
-      // We want to show the 14 actual bookable units (8 beds + 6 private rooms)
-      const bookableUnits = allUnits.filter(
-        (u) => u.unit_category === "DORM_BED" || u.unit_category === "PRIVATE_ROOM"
-      );
+      // Flatten units (if dorms return beds) so all 14 bookable units are included
+      const flatBookable = [];
+      allUnits.forEach((u) => {
+        if (u.unit_category === "PRIVATE_ROOM" || u.unit_category === "DORM_BED") {
+          flatBookable.push(u);
+        }
+        if (u.beds && Array.isArray(u.beds)) {
+          u.beds.forEach((b) => flatBookable.push(b));
+        }
+      });
 
-      setUnits(bookableUnits);
+      setUnits(flatBookable);
 
       // Fetch availability matrix
       const resAvail = await api.get(`/availability?start_date=${startStr}&end_date=${endStr}`);
-      setAvailability(resAvail.data?.data || resAvail.data || []);
+      const rawAvail = resAvail.data?.data || resAvail.data?.units || resAvail.data || [];
+      setAvailability(Array.isArray(rawAvail) ? rawAvail : (rawAvail.units || []));
     } catch (err) {
       console.error("Failed to load tape chart data:", err);
     } finally {

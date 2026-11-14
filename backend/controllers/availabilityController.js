@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { Unit, ReservationStay } = require('../models');
+const { Unit, ReservationStay, Reservation, Guest, BookingChannel } = require('../models');
 
 exports.getAvailability = async (req, res, next) => {
   try {
@@ -9,7 +9,7 @@ exports.getAvailability = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'start_date and end_date are required.' });
     }
 
-    // Get all bookable units (DORM_BED and PRIVATE_ROOM only, not DORM_ROOM parent)
+    // Get all bookable units (DORM_BED and PRIVATE_ROOM only, not DORM_ROOM container)
     const bookableUnits = await Unit.findAll({
       where: {
         unit_category: { [Op.in]: ['PRIVATE_ROOM', 'DORM_BED'] },
@@ -19,49 +19,55 @@ exports.getAvailability = async (req, res, next) => {
       order: [['unit_code', 'ASC']],
     });
 
-    // Generate date range
+    // Generate date range (inclusive of start and end)
     const dates = [];
     const current = new Date(start_date);
     const end = new Date(end_date);
-    while (current < end) {
+    while (current <= end) {
       dates.push(current.toISOString().slice(0, 10));
       current.setDate(current.getDate() + 1);
     }
 
-    // Get all active stays in this range
-    const occupiedStays = await ReservationStay.findAll({
+    // Get all active stays in this range with full reservation and guest details
+    const stays = await ReservationStay.findAll({
       where: {
         stay_date: { [Op.in]: dates },
         stay_status: 'ACTIVE',
       },
-      attributes: ['unit_id', 'stay_date'],
+      include: [
+        {
+          model: Reservation,
+          as: 'reservation',
+          include: [
+            { model: Guest, as: 'guest' },
+            { model: BookingChannel, as: 'bookingChannel' },
+          ],
+        },
+      ],
     });
 
-    // Build occupied set
-    const occupiedSet = new Set();
-    occupiedStays.forEach(s => {
-      occupiedSet.add(`${s.unit_id}-${s.stay_date}`);
-    });
-
-    // Build availability matrix
-    const availability = bookableUnits.map(unit => {
-      const unitAvailability = {};
-      dates.forEach(date => {
-        unitAvailability[date] = !occupiedSet.has(`${unit.id}-${date}`);
-      });
-
+    // Map each unit to its stays list and occupancy status
+    const availabilityList = bookableUnits.map((unit) => {
+      const unitStays = stays.filter((s) => s.unit_id === unit.id);
       return {
         unit_id: unit.id,
+        unit: unit,
         unit_code: unit.unit_code,
         unit_name: unit.unit_name,
+        room_type_label: unit.room_type_label,
         unit_category: unit.unit_category,
         gender_policy: unit.gender_policy,
-        parent_unit: unit.parentUnit ? { id: unit.parentUnit.id, unit_code: unit.parentUnit.unit_code } : null,
-        dates: unitAvailability,
+        stays: unitStays,
       };
     });
 
-    res.json({ success: true, data: { dates, units: availability } });
+    // Return format supporting both array directly or nested data/units
+    res.json({
+      success: true,
+      data: availabilityList,
+      units: availabilityList,
+      dates,
+    });
   } catch (error) {
     next(error);
   }

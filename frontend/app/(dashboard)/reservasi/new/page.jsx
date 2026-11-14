@@ -55,10 +55,16 @@ export default function NewReservationPage() {
           api.get("/booking-channels"),
         ]);
         const allUnits = resUnits.data?.data || resUnits.data || [];
-        // Filter out parent dorm containers; keep only bookable units
-        const bookable = allUnits.filter(
-          (u) => u.unit_category === "DORM_BED" || u.unit_category === "PRIVATE_ROOM"
-        );
+        // Flatten units so all 14 bookable units (8 beds + 6 private rooms) are available
+        const bookable = [];
+        allUnits.forEach((u) => {
+          if (u.unit_category === "PRIVATE_ROOM" || u.unit_category === "DORM_BED") {
+            bookable.push(u);
+          }
+          if (u.beds && Array.isArray(u.beds)) {
+            u.beds.forEach((b) => bookable.push(b));
+          }
+        });
         setUnits(bookable);
         if (initialUnitId) {
           setUnitId(initialUnitId);

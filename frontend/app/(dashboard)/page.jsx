@@ -37,7 +37,9 @@ export default function DashboardPage() {
 
         // Fetch reservations
         const resReservations = await api.get("/reservations");
-        const allRes = resReservations.data?.data || resReservations.data || [];
+        const allRes = Array.isArray(resReservations.data?.data)
+          ? resReservations.data.data
+          : (Array.isArray(resReservations.data) ? resReservations.data : []);
 
         const active = allRes.filter((r) =>
           ["RESERVED", "CHECKED_IN"].includes(r.reservation_status)

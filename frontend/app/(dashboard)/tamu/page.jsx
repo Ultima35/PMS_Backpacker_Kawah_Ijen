@@ -35,7 +35,8 @@ export default function GuestsPage() {
   const fetchGuests = async () => {
     try {
       const res = await api.get(`/guests${search ? `?search=${search}` : ""}`);
-      setGuests(res.data?.data || res.data || []);
+      const gData = res.data?.data || res.data || [];
+      setGuests(Array.isArray(gData) ? gData : []);
     } catch (err) {
       console.error("Failed to load guests:", err);
     } finally {

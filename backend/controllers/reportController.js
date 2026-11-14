@@ -24,11 +24,13 @@ exports.dailyCash = async (req, res, next) => {
 
     const cashIn = transactions
       .filter(t => t.cash_flow_direction === 'CASH_IN')
-      .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      .reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
 
     const cashOut = transactions
       .filter(t => t.cash_flow_direction === 'CASH_OUT')
-      .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      .reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+
+    const netCash = cashIn - cashOut;
 
     res.json({
       success: true,
@@ -36,7 +38,8 @@ exports.dailyCash = async (req, res, next) => {
         date: targetDate,
         total_cash_in: cashIn,
         total_cash_out: cashOut,
-        net_cash: cashIn - cashOut,
+        net_cash: netCash,
+        net_cash_balance: netCash,
         transactions,
       },
     });
@@ -55,7 +58,7 @@ exports.revenue = async (req, res, next) => {
     }
 
     const where = {
-      created_at: { [Op.between]: [new Date(start_date), new Date(end_date + ' 23:59:59')] },
+      created_at: { [Op.between]: [new Date(start_date + ' 00:00:00'), new Date(end_date + ' 23:59:59')] },
       reservation_status: { [Op.notIn]: ['CANCELLED'] },
     };
 
@@ -66,23 +69,34 @@ exports.revenue = async (req, res, next) => {
       ],
     });
 
-    const totalGross = reservations.reduce((sum, r) => sum + parseFloat(r.gross_room_amount), 0);
-    const totalOtaFee = reservations.reduce((sum, r) => sum + parseFloat(r.ota_fee_amount), 0);
-    const totalNet = reservations.reduce((sum, r) => sum + parseFloat(r.net_revenue_amount), 0);
-    const totalEci = reservations.reduce((sum, r) => sum + parseFloat(r.early_check_in_fee), 0);
-    const totalLco = reservations.reduce((sum, r) => sum + parseFloat(r.late_check_out_fee), 0);
+    const totalGross = reservations.reduce((sum, r) => sum + parseFloat(r.gross_room_amount || 0), 0);
+    const totalOtaFee = reservations.reduce((sum, r) => sum + parseFloat(r.ota_fee_amount || 0), 0);
+    const totalNet = reservations.reduce((sum, r) => sum + parseFloat(r.net_revenue_amount || 0), 0);
+    const totalEci = reservations.reduce((sum, r) => sum + parseFloat(r.early_check_in_fee || 0), 0);
+    const totalLco = reservations.reduce((sum, r) => sum + parseFloat(r.late_check_out_fee || 0), 0);
 
     // Group by channel
     const byChannel = {};
     reservations.forEach(r => {
-      const key = r.bookingChannel ? r.bookingChannel.code : 'UNKNOWN';
-      if (!byChannel[key]) {
-        byChannel[key] = { channel: r.bookingChannel, count: 0, gross: 0, ota_fee: 0, net: 0 };
+      const code = r.bookingChannel ? r.bookingChannel.code : 'UNKNOWN';
+      const name = r.bookingChannel ? r.bookingChannel.name : 'Unknown Channel';
+      const type = r.bookingChannel ? r.bookingChannel.channel_type : 'DIRECT';
+
+      if (!byChannel[code]) {
+        byChannel[code] = {
+          channel_code: code,
+          channel_name: name,
+          channel_type: type,
+          count: 0,
+          gross_amount: 0,
+          ota_fee: 0,
+          net_amount: 0,
+        };
       }
-      byChannel[key].count++;
-      byChannel[key].gross += parseFloat(r.gross_room_amount);
-      byChannel[key].ota_fee += parseFloat(r.ota_fee_amount);
-      byChannel[key].net += parseFloat(r.net_revenue_amount);
+      byChannel[code].count++;
+      byChannel[code].gross_amount += parseFloat(r.gross_room_amount || 0);
+      byChannel[code].ota_fee += parseFloat(r.ota_fee_amount || 0);
+      byChannel[code].net_amount += parseFloat(r.net_revenue_amount || 0);
     });
 
     res.json({
@@ -90,8 +104,11 @@ exports.revenue = async (req, res, next) => {
       data: {
         period: { start_date, end_date },
         total_reservations: reservations.length,
+        total_gross: totalGross,
         total_gross_revenue: totalGross,
+        total_ota_fee: totalOtaFee,
         total_ota_fees: totalOtaFee,
+        total_net: totalNet,
         total_net_revenue: totalNet,
         total_early_check_in_fees: totalEci,
         total_late_check_out_fees: totalLco,
@@ -121,11 +138,11 @@ exports.occupancy = async (req, res, next) => {
     });
     const totalUnits = bookableUnits.length;
 
-    // Generate dates
+    // Generate dates (inclusive)
     const dates = [];
     const current = new Date(start_date);
     const end = new Date(end_date);
-    while (current < end) {
+    while (current <= end) {
       dates.push(current.toISOString().slice(0, 10));
       current.setDate(current.getDate() + 1);
     }
@@ -162,13 +179,17 @@ exports.occupancy = async (req, res, next) => {
 
     const totalNights = dates.length * totalUnits;
     const totalOccupied = dailyOccupancy.reduce((sum, d) => sum + d.occupied, 0);
+    const occRate = totalNights > 0 ? parseFloat(((totalOccupied / totalNights) * 100).toFixed(1)) : 0;
 
     res.json({
       success: true,
       data: {
         period: { start_date, end_date },
         total_bookable_units: totalUnits,
-        average_occupancy_rate: totalNights > 0 ? parseFloat(((totalOccupied / totalNights) * 100).toFixed(1)) : 0,
+        average_occupancy_rate: occRate,
+        overall_occupancy_rate: occRate,
+        occupied_stays_count: totalOccupied,
+        total_capacity_available: totalNights,
         daily: dailyOccupancy,
       },
     });

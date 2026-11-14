@@ -297,7 +297,9 @@ exports.roomMove = async (req, res, next) => {
   const t = await sequelize.transaction();
   try {
     const { id } = req.params;
-    const { new_unit_id, move_from_date, nightly_rate } = req.body;
+    const new_unit_id = req.body.new_unit_id || req.body.unit_id;
+    const move_from_date = req.body.move_from_date || req.body.from_date;
+    const nightly_rate = req.body.new_nightly_rate !== undefined ? req.body.new_nightly_rate : req.body.nightly_rate;
 
     if (!new_unit_id || !move_from_date) {
       await t.rollback();
@@ -415,13 +417,14 @@ exports.addPenalty = async (req, res, next) => {
   const t = await sequelize.transaction();
   try {
     const { id } = req.params;
-    const { penalty_type, payment_method } = req.body;
+    const penalty_type = req.body.penalty_type || req.body.type;
+    const payment_method = req.body.payment_method;
 
     const validPenalties = {
-      'ECI_30': { field: 'early_check_in_fee', percentage: 0.30, type: 'PENALTY', note: 'Early Check-In 30%' },
-      'ECI_50': { field: 'early_check_in_fee', percentage: 0.50, type: 'PENALTY', note: 'Early Check-In 50%' },
-      'LCO_30': { field: 'late_check_out_fee', percentage: 0.30, type: 'PENALTY', note: 'Late Check-Out 30%' },
-      'LCO_50': { field: 'late_check_out_fee', percentage: 0.50, type: 'PENALTY', note: 'Late Check-Out 50%' },
+      'ECI_30': { field: 'early_check_in_fee', percentage: 0.30, type: 'PENALTY', note: 'Early Check-In 30%', target: 'first_night' },
+      'ECI_50': { field: 'early_check_in_fee', percentage: 0.50, type: 'PENALTY', note: 'Early Check-In 50%', target: 'first_night' },
+      'LCO_30': { field: 'late_check_out_fee', percentage: 0.30, type: 'PENALTY', note: 'Late Check-Out 30%', target: 'last_night' },
+      'LCO_50': { field: 'late_check_out_fee', percentage: 0.50, type: 'PENALTY', note: 'Late Check-Out 50%', target: 'last_night' },
     };
 
     if (!penalty_type || !validPenalties[penalty_type]) {
@@ -429,18 +432,38 @@ exports.addPenalty = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Invalid penalty_type. Use ECI_30, ECI_50, LCO_30, or LCO_50.' });
     }
 
-    const reservation = await Reservation.findByPk(id, { transaction: t });
+    const reservation = await Reservation.findByPk(id, {
+      include: [
+        { model: ReservationStay, as: 'stays', where: { stay_status: 'ACTIVE' }, required: false },
+      ],
+      transaction: t,
+    });
+
     if (!reservation) {
       await t.rollback();
       return res.status(404).json({ success: false, message: 'Reservation not found.' });
     }
 
     const penalty = validPenalties[penalty_type];
-    const amount = parseFloat((parseFloat(reservation.gross_room_amount) * penalty.percentage).toFixed(2));
+
+    // Blueprint: ECI is % of first night rate, LCO is % of last night rate
+    let baseRate = 0;
+    if (reservation.stays && reservation.stays.length > 0) {
+      const sortedStays = [...reservation.stays].sort((a, b) => a.stay_date.localeCompare(b.stay_date));
+      if (penalty.target === 'first_night') {
+        baseRate = parseFloat(sortedStays[0].nightly_rate);
+      } else {
+        baseRate = parseFloat(sortedStays[sortedStays.length - 1].nightly_rate);
+      }
+    } else {
+      baseRate = parseFloat(reservation.gross_room_amount);
+    }
+
+    const amount = parseFloat((baseRate * penalty.percentage).toFixed(2));
 
     // Update reservation fee field
     const updateData = {};
-    updateData[penalty.field] = parseFloat(reservation[penalty.field]) + amount;
+    updateData[penalty.field] = parseFloat(reservation[penalty.field] || 0) + amount;
     await reservation.update(updateData, { transaction: t });
 
     // Create transaction record
@@ -456,7 +479,14 @@ exports.addPenalty = async (req, res, next) => {
 
     await t.commit();
 
-    const result = await Reservation.findByPk(id);
+    const result = await Reservation.findByPk(id, {
+      include: [
+        { model: Guest, as: 'guest' },
+        { model: BookingChannel, as: 'bookingChannel' },
+        { model: ReservationStay, as: 'stays', include: [{ model: Unit, as: 'unit' }] },
+        { model: Transaction, as: 'transactions' },
+      ],
+    });
     res.json({ success: true, data: result });
   } catch (error) {
     await t.rollback();
