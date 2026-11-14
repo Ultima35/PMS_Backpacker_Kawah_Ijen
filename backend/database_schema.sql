@@ -120,8 +120,8 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- 1. Default Users (Passwords: admin123 and staff123 hashed with bcrypt $2a$10$)
 INSERT INTO `users` (`id`, `name`, `username`, `password_hash`, `role`, `is_active`) VALUES
-(1, 'Administrator', 'admin', '$2a$10$wT0jL7iU4.B4mQxJmKzH4eQeC2Ld1Kx8z9Y2r3u4v5w6x7y8z9A0B', 'ADMIN', 1),
-(2, 'Staff Front Desk', 'staff', '$2a$10$sX8y7z6w5v4u3t2s1r0q9p8o7n6m5l4k3j2i1h0g9f8e7d6c5b4a3', 'STAFF', 1);
+(1, 'Administrator', 'admin', '$2a$10$4guN9T4U02ClVooTE4NbleiVs.AQlSx8VEuAfjvhWmSxwbsC8HAqS', 'ADMIN', 1),
+(2, 'Staff Front Desk', 'staff', '$2a$10$1VTAr23k3QVsfcdWPNeFV.egmekC9IgiwRkZb9TtY9R3r0dFCjLR2', 'STAFF', 1);
 
 -- 2. Booking Channels
 INSERT INTO `booking_channels` (`id`, `code`, `name`, `channel_type`, `default_fee_percentage`) VALUES

@@ -32,6 +32,13 @@ exports.login = async (req, res, next) => {
 
     res.json({
       success: true,
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        username: user.username,
+        role: user.role,
+      },
       data: {
         token,
         user: {
