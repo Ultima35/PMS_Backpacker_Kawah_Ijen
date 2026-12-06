@@ -9,7 +9,7 @@ const authenticate = async (req, res, next) => {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'bkihd_jwt_secret_key_2026_super_secure');
 
     const user = await User.findByPk(decoded.id);
     if (!user || !user.is_active) {

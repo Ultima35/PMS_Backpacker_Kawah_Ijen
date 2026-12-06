@@ -6,6 +6,7 @@ const Guest = require('./Guest');
 const Reservation = require('./Reservation');
 const ReservationStay = require('./ReservationStay');
 const Transaction = require('./Transaction');
+const SystemSetting = require('./SystemSetting');
 
 // ── Associations ──
 
@@ -42,4 +43,5 @@ module.exports = {
   Reservation,
   ReservationStay,
   Transaction,
+  SystemSetting,
 };

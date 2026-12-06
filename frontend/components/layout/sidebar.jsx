@@ -11,6 +11,7 @@ import {
   Receipt,
   BarChart3,
   UserCog,
+  SlidersHorizontal,
   X,
   Hotel
 } from "lucide-react";
@@ -25,6 +26,7 @@ const navigation = [
 ];
 
 const adminNavigation = [
+  { name: "Pengaturan Sistem", href: "/settings", icon: SlidersHorizontal, adminOnly: true },
   { name: "Manajemen User", href: "/users", icon: UserCog, adminOnly: true },
 ];
 

@@ -6,6 +6,7 @@ const authorize = require('../middleware/rbac');
 router.use(authenticate);
 
 router.post('/', transactionController.validateTransaction, transactionController.create);
+router.post('/expense', transactionController.createExpense);
 router.get('/', transactionController.getAll);
 router.delete('/:id', authorize('ADMIN'), transactionController.delete);
 

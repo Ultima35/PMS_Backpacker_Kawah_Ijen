@@ -3,10 +3,10 @@ const { Op } = require('sequelize');
 const { body, validationResult } = require('express-validator');
 
 exports.validateTransaction = [
-  body('transaction_type').isIn(['PAYMENT', 'REFUND', 'ADD_ON', 'PENALTY', 'OPERATIONAL_EXPENSE']).withMessage('Invalid transaction type.'),
+  body('transaction_type').isIn(['PAYMENT', 'REFUND', 'REFUND_OUT', 'ADD_ON', 'PENALTY', 'OPERATIONAL_EXPENSE']).withMessage('Invalid transaction type.'),
   body('amount').isDecimal().withMessage('Valid amount is required.'),
   body('cash_flow_direction').isIn(['CASH_IN', 'CASH_OUT']).withMessage('Invalid cash flow direction.'),
-  body('payment_method').isIn(['CASH', 'TRANSFER', 'QRIS', 'OTA_VCC']).withMessage('Invalid payment method.'),
+  body('payment_method').isIn(['CASH', 'TRANSFER', 'TRANSFER_BCA', 'QRIS', 'OTA_VCC', 'OTA_SETTLEMENT']).withMessage('Invalid payment method.'),
 ];
 
 exports.create = async (req, res, next) => {
@@ -56,6 +56,27 @@ exports.create = async (req, res, next) => {
     }
 
     res.status(201).json({ success: true, data: transaction });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.createExpense = async (req, res, next) => {
+  try {
+    const { amount, payment_method, notes } = req.body;
+    if (!amount || isNaN(amount)) {
+      return res.status(400).json({ success: false, message: 'Valid amount is required.' });
+    }
+    const transaction = await Transaction.create({
+      reservation_id: null,
+      user_id: req.user.id,
+      transaction_type: 'OPERATIONAL_EXPENSE',
+      amount: parseFloat(amount),
+      cash_flow_direction: 'CASH_OUT',
+      payment_method: payment_method || 'CASH',
+      notes: notes || 'Biaya Operasional (BOP)',
+    });
+    res.status(201).json({ success: true, message: 'Biaya operasional berhasil dicatat.', data: transaction });
   } catch (error) {
     next(error);
   }

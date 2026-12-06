@@ -1,6 +1,6 @@
 const { Op } = require('sequelize');
 const sequelize = require('../config/database');
-const { Reservation, ReservationStay, Guest, BookingChannel, Unit, Transaction } = require('../models');
+const { Reservation, ReservationStay, Guest, BookingChannel, Unit, Transaction, SystemSetting } = require('../models');
 const { body, validationResult } = require('express-validator');
 
 // Generate booking code: BK-YYYYMMDD-XXXX
@@ -420,14 +420,14 @@ exports.addPenalty = async (req, res, next) => {
     const penalty_type = req.body.penalty_type || req.body.type;
     const payment_method = req.body.payment_method;
 
-    const validPenalties = {
-      'ECI_30': { field: 'early_check_in_fee', percentage: 0.30, type: 'PENALTY', note: 'Early Check-In 30%', target: 'first_night' },
-      'ECI_50': { field: 'early_check_in_fee', percentage: 0.50, type: 'PENALTY', note: 'Early Check-In 50%', target: 'first_night' },
-      'LCO_30': { field: 'late_check_out_fee', percentage: 0.30, type: 'PENALTY', note: 'Late Check-Out 30%', target: 'last_night' },
-      'LCO_50': { field: 'late_check_out_fee', percentage: 0.50, type: 'PENALTY', note: 'Late Check-Out 50%', target: 'last_night' },
+    const penaltyConfig = {
+      'ECI_30': { field: 'early_check_in_fee', defaultPct: 0.30, note: 'Early Check-In', target: 'first_night' },
+      'ECI_50': { field: 'early_check_in_fee', defaultPct: 0.50, note: 'Early Check-In', target: 'first_night' },
+      'LCO_30': { field: 'late_check_out_fee', defaultPct: 0.30, note: 'Late Check-Out', target: 'last_night' },
+      'LCO_50': { field: 'late_check_out_fee', defaultPct: 0.50, note: 'Late Check-Out', target: 'last_night' },
     };
 
-    if (!penalty_type || !validPenalties[penalty_type]) {
+    if (!penalty_type || !penaltyConfig[penalty_type]) {
       await t.rollback();
       return res.status(400).json({ success: false, message: 'Invalid penalty_type. Use ECI_30, ECI_50, LCO_30, or LCO_50.' });
     }
@@ -444,13 +444,27 @@ exports.addPenalty = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Reservation not found.' });
     }
 
-    const penalty = validPenalties[penalty_type];
+    const config = penaltyConfig[penalty_type];
+
+    // Read dynamic percentage from system_settings if exists
+    let percentage = config.defaultPct;
+    try {
+      const setting = await SystemSetting.findByPk(penalty_type, { transaction: t });
+      if (setting && setting.setting_value) {
+        const parsed = parseFloat(setting.setting_value);
+        if (!isNaN(parsed) && parsed > 0) {
+          percentage = parsed / 100;
+        }
+      }
+    } catch (e) {
+      console.warn('Could not read SystemSetting for penalty:', e.message);
+    }
 
     // Blueprint: ECI is % of first night rate, LCO is % of last night rate
     let baseRate = 0;
     if (reservation.stays && reservation.stays.length > 0) {
       const sortedStays = [...reservation.stays].sort((a, b) => a.stay_date.localeCompare(b.stay_date));
-      if (penalty.target === 'first_night') {
+      if (config.target === 'first_night') {
         baseRate = parseFloat(sortedStays[0].nightly_rate);
       } else {
         baseRate = parseFloat(sortedStays[sortedStays.length - 1].nightly_rate);
@@ -459,11 +473,11 @@ exports.addPenalty = async (req, res, next) => {
       baseRate = parseFloat(reservation.gross_room_amount);
     }
 
-    const amount = parseFloat((baseRate * penalty.percentage).toFixed(2));
+    const amount = parseFloat((baseRate * percentage).toFixed(2));
 
     // Update reservation fee field
     const updateData = {};
-    updateData[penalty.field] = parseFloat(reservation[penalty.field] || 0) + amount;
+    updateData[config.field] = parseFloat(reservation[config.field] || 0) + amount;
     await reservation.update(updateData, { transaction: t });
 
     // Create transaction record
@@ -474,7 +488,7 @@ exports.addPenalty = async (req, res, next) => {
       amount,
       cash_flow_direction: 'CASH_IN',
       payment_method: payment_method || 'CASH',
-      notes: penalty.note,
+      notes: `${config.note} (${(percentage * 100).toFixed(0)}%)`,
     }, { transaction: t });
 
     await t.commit();
@@ -487,7 +501,152 @@ exports.addPenalty = async (req, res, next) => {
         { model: Transaction, as: 'transactions' },
       ],
     });
-    res.json({ success: true, data: result });
+    res.json({ success: true, message: `Denda waktu berhasil ditambahkan: Rp ${amount.toLocaleString('id-ID')}`, data: result });
+  } catch (error) {
+    await t.rollback();
+    next(error);
+  }
+};
+
+exports.adjustTime = exports.addPenalty;
+
+exports.extendStay = async (req, res, next) => {
+  const t = await sequelize.transaction();
+  try {
+    const { id } = req.params;
+    let { additional_nights, new_check_out_date, nightly_rate, payment_method, notes } = req.body;
+
+    const reservation = await Reservation.findByPk(id, {
+      include: [
+        { model: ReservationStay, as: 'stays', where: { stay_status: 'ACTIVE' } },
+        { model: BookingChannel, as: 'bookingChannel' },
+      ],
+      transaction: t,
+    });
+
+    if (!reservation) {
+      await t.rollback();
+      return res.status(404).json({ success: false, message: 'Reservation not found.' });
+    }
+
+    if (!['RESERVED', 'CHECKED_IN'].includes(reservation.reservation_status)) {
+      await t.rollback();
+      return res.status(400).json({ success: false, message: `Cannot extend reservation. Current status: ${reservation.reservation_status}` });
+    }
+
+    if (!reservation.stays || reservation.stays.length === 0) {
+      await t.rollback();
+      return res.status(400).json({ success: false, message: 'No active stays found for this reservation.' });
+    }
+
+    // Sort stays by date
+    const sortedStays = [...reservation.stays].sort((a, b) => a.stay_date.localeCompare(b.stay_date));
+    const lastStay = sortedStays[sortedStays.length - 1];
+    const unit_id = lastStay.unit_id;
+    const rate = nightly_rate !== undefined ? parseFloat(nightly_rate) : parseFloat(lastStay.nightly_rate);
+
+    // Compute extension dates
+    const extensionDates = [];
+    const lastDate = new Date(lastStay.stay_date);
+
+    if (additional_nights) {
+      const count = parseInt(additional_nights, 10);
+      for (let i = 1; i <= count; i++) {
+        const nextDate = new Date(lastDate);
+        nextDate.setDate(nextDate.getDate() + i);
+        extensionDates.push(nextDate.toISOString().slice(0, 10));
+      }
+    } else if (new_check_out_date) {
+      const targetEnd = new Date(new_check_out_date);
+      let cur = new Date(lastDate);
+      cur.setDate(cur.getDate() + 1);
+      while (cur < targetEnd) {
+        extensionDates.push(cur.toISOString().slice(0, 10));
+        cur.setDate(cur.getDate() + 1);
+      }
+    }
+
+    if (extensionDates.length === 0) {
+      await t.rollback();
+      return res.status(400).json({ success: false, message: 'Invalid extension duration or new checkout date.' });
+    }
+
+    // Check availability
+    const conflicting = await ReservationStay.findOne({
+      where: {
+        unit_id,
+        stay_date: { [Op.in]: extensionDates },
+        stay_status: 'ACTIVE',
+      },
+      transaction: t,
+    });
+
+    if (conflicting) {
+      await t.rollback();
+      return res.status(409).json({
+        success: false,
+        message: `Kamar tidak tersedia untuk tanggal perpanjangan. Bentrok pada tanggal ${conflicting.stay_date}.`,
+      });
+    }
+
+    // Create extension stays
+    const newStayRecords = extensionDates.map(d => ({
+      reservation_id: reservation.id,
+      unit_id,
+      stay_date: d,
+      nightly_rate: rate,
+      is_extension_night: true,
+      stay_status: 'ACTIVE',
+    }));
+    await ReservationStay.bulkCreate(newStayRecords, { transaction: t });
+
+    // Recalculate gross and net
+    const allActiveStays = await ReservationStay.findAll({
+      where: { reservation_id: reservation.id, stay_status: 'ACTIVE' },
+      transaction: t,
+    });
+
+    const gross_room_amount = allActiveStays.reduce((sum, s) => sum + parseFloat(s.nightly_rate), 0);
+    let ota_fee_amount = 0;
+    let net_revenue_amount = gross_room_amount;
+
+    if (reservation.bookingChannel && reservation.bookingChannel.channel_type === 'OTA') {
+      ota_fee_amount = parseFloat((gross_room_amount * parseFloat(reservation.bookingChannel.default_fee_percentage) / 100).toFixed(2));
+      net_revenue_amount = parseFloat((gross_room_amount - ota_fee_amount).toFixed(2));
+    }
+
+    await reservation.update({ gross_room_amount, ota_fee_amount, net_revenue_amount }, { transaction: t });
+
+    // If payment recorded for the extension
+    const extensionAmount = extensionDates.length * rate;
+    if (payment_method) {
+      await Transaction.create({
+        reservation_id: reservation.id,
+        user_id: req.user.id,
+        transaction_type: 'PAYMENT',
+        amount: extensionAmount,
+        cash_flow_direction: 'CASH_IN',
+        payment_method: payment_method || 'CASH',
+        notes: notes || `Perpanjangan inap (+${extensionDates.length} malam)`,
+      }, { transaction: t });
+    }
+
+    await t.commit();
+
+    const result = await Reservation.findByPk(id, {
+      include: [
+        { model: Guest, as: 'guest' },
+        { model: BookingChannel, as: 'bookingChannel' },
+        { model: ReservationStay, as: 'stays', include: [{ model: Unit, as: 'unit' }] },
+        { model: Transaction, as: 'transactions' },
+      ],
+    });
+
+    res.json({
+      success: true,
+      message: `Berhasil memperpanjang menginap sebanyak ${extensionDates.length} malam.`,
+      data: result,
+    });
   } catch (error) {
     await t.rollback();
     next(error);

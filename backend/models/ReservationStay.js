@@ -31,6 +31,10 @@ const ReservationStay = sequelize.define('ReservationStay', {
     type: DataTypes.DECIMAL(12, 2),
     defaultValue: 0,
   },
+  is_extension_night: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
   stay_status: {
     type: DataTypes.ENUM('ACTIVE', 'MOVED_FROM', 'RELEASED_BY_CANCEL'),
     defaultValue: 'ACTIVE',

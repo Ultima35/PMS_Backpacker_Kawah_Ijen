@@ -90,6 +90,13 @@ export default function NewReservationPage() {
   const selectedUnit = units.find((u) => u.id.toString() === unitId.toString());
   const selectedChannel = channels.find((c) => c.id.toString() === channelId.toString());
 
+  // Auto-populate base_price from unit settings
+  useEffect(() => {
+    if (selectedUnit && selectedUnit.base_price && parseFloat(selectedUnit.base_price) > 0) {
+      setNightlyRate(parseFloat(selectedUnit.base_price));
+    }
+  }, [unitId, units]);
+
   // Calculate nights
   const checkIn = new Date(checkInDate);
   const checkOut = new Date(checkOutDate);

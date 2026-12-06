@@ -11,6 +11,9 @@ router.get('/:id', reservationController.getById);
 router.patch('/:id/check-in', reservationController.checkIn);
 router.patch('/:id/check-out', reservationController.checkOut);
 router.patch('/:id/cancel', reservationController.cancel);
+router.post('/:id/cancel', reservationController.cancel);
+router.post('/:id/extend', reservationController.extendStay);
+router.patch('/:id/adjust-time', reservationController.adjustTime);
 router.post('/:id/room-move', reservationController.roomMove);
 router.post('/:id/penalty', reservationController.addPenalty);
 

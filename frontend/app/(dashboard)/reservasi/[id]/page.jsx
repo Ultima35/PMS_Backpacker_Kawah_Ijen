@@ -8,6 +8,7 @@ import StatusBadge from "@/components/common/status-badge";
 import ChannelBadge from "@/components/common/channel-badge";
 import RoomMoveSheet from "@/components/reservation/room-move-sheet";
 import PenaltySheet from "@/components/reservation/penalty-sheet";
+import ExtendStaySheet from "@/components/reservation/extend-stay-sheet";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,7 @@ import {
   ArrowRightLeft,
   XCircle,
   Plus,
+  CalendarPlus,
   AlertCircle,
   CreditCard,
 } from "lucide-react";
@@ -48,6 +50,7 @@ export default function ReservationDetailPage() {
   // Sheet / Modal triggers
   const [isRoomMoveOpen, setIsRoomMoveOpen] = useState(false);
   const [isPenaltyOpen, setIsPenaltyOpen] = useState(false);
+  const [isExtendOpen, setIsExtendOpen] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isRefundOpen, setIsRefundOpen] = useState(false);
 
@@ -233,6 +236,17 @@ export default function ReservationDetailPage() {
 
         {/* Action Buttons Toolbar */}
         <div className="flex flex-wrap items-center gap-2">
+          {["RESERVED", "CHECKED_IN"].includes(reservation.reservation_status) && (
+            <Button
+              onClick={() => setIsExtendOpen(true)}
+              variant="outline"
+              className="gap-1.5 text-xs h-9 border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+            >
+              <CalendarPlus className="w-4 h-4" />
+              <span>Perpanjang Inap</span>
+            </Button>
+          )}
+
           {reservation.reservation_status === "RESERVED" && (
             <>
               <Button
@@ -720,6 +734,19 @@ export default function ReservationDetailPage() {
           </form>
         </DialogContent>
       </Dialog>
+      {/* Extend Stay Sheet */}
+      <ExtendStaySheet
+        isOpen={isExtendOpen}
+        onClose={() => setIsExtendOpen(false)}
+        reservationId={id}
+        unitName={reservation.stays?.[0]?.unit?.unit_name || "Unit"}
+        nightlyRate={parseFloat(reservation.stays?.[reservation.stays.length - 1]?.nightly_rate || 0)}
+        currentCheckOutDate={reservation.stays?.[reservation.stays.length - 1]?.stay_date}
+        onSuccess={(msg) => {
+          setActionSuccess(msg || "Berhasil memperpanjang menginap!");
+          fetchReservation();
+        }}
+      />
     </div>
   );
 }

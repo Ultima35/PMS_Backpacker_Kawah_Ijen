@@ -36,6 +36,11 @@ const Unit = sequelize.define('Unit', {
       key: 'id',
     },
   },
+  base_price: {
+    type: DataTypes.DECIMAL(12, 2),
+    allowNull: false,
+    defaultValue: 0.00,
+  },
   status: {
     type: DataTypes.ENUM('AVAILABLE', 'MAINTENANCE', 'CLOSED'),
     defaultValue: 'AVAILABLE',
