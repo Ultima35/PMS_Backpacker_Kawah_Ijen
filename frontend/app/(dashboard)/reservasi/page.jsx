@@ -9,7 +9,7 @@ import ChannelBadge from "@/components/common/channel-badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Search, Plus, Filter, CalendarCheck2 } from "lucide-react";
+import { Search, Plus, CalendarCheck2 } from "lucide-react";
 
 export default function ReservationsPage() {
   const [reservations, setReservations] = useState([]);
@@ -93,7 +93,7 @@ export default function ReservationsPage() {
             />
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <select
               id="reservation-status-filter"
               name="status"

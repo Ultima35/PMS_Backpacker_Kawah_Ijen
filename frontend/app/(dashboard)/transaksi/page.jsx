@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { TRANSACTION_TYPE_LABELS, PAYMENT_METHOD_LABELS } from "@/lib/utils";
 import { formatRupiah } from "@/components/common/currency-format";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -23,11 +24,10 @@ import {
   CheckCircle2,
   ArrowDownLeft,
   ArrowUpRight,
-  Filter,
 } from "lucide-react";
 
 export default function TransactionsPage() {
-  const { user, isAdmin } = useAuth();
+  const { isAdmin } = useAuth();
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(
@@ -289,7 +289,7 @@ export default function TransactionsPage() {
                       </td>
                       <td className="px-5 py-3">
                         <span className="text-xs font-semibold text-slate-800">
-                          {t.transaction_type}
+                          {TRANSACTION_TYPE_LABELS[t.transaction_type] || t.transaction_type}
                         </span>
                       </td>
                       <td className="px-5 py-3 font-mono font-bold text-xs text-indigo-600">
@@ -297,7 +297,7 @@ export default function TransactionsPage() {
                       </td>
                       <td className="px-5 py-3">
                         <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[11px] font-medium">
-                          {t.payment_method}
+                          {PAYMENT_METHOD_LABELS[t.payment_method] || t.payment_method}
                         </span>
                       </td>
                       <td className="px-5 py-3 text-xs text-slate-600">{t.notes || "-"}</td>
@@ -348,8 +348,8 @@ export default function TransactionsPage() {
                 value={form.transaction_type}
                 onChange={(e) => setForm({ ...form, transaction_type: e.target.value })}
               >
-                <option value="OPERATIONAL_EXPENSE">Pengeluaran Operasional (CASH_OUT)</option>
-                <option value="ADD_ON">Penjualan Tambahan / Add-On (CASH_IN)</option>
+                <option value="OPERATIONAL_EXPENSE">Pengeluaran Operasional (Kas Keluar)</option>
+                <option value="ADD_ON">Penjualan Tambahan / Add-On (Kas Masuk)</option>
               </select>
             </div>
 

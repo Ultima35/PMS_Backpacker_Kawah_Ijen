@@ -24,7 +24,7 @@ const Transaction = sequelize.define('Transaction', {
     },
   },
   transaction_type: {
-    type: DataTypes.ENUM('PAYMENT', 'REFUND', 'ADD_ON', 'PENALTY', 'OPERATIONAL_EXPENSE'),
+    type: DataTypes.ENUM('PAYMENT', 'REFUND', 'REFUND_OUT', 'ADD_ON', 'PENALTY', 'OPERATIONAL_EXPENSE'),
     allowNull: false,
   },
   amount: {
@@ -36,7 +36,7 @@ const Transaction = sequelize.define('Transaction', {
     allowNull: false,
   },
   payment_method: {
-    type: DataTypes.ENUM('CASH', 'TRANSFER', 'QRIS', 'OTA_VCC'),
+    type: DataTypes.ENUM('CASH', 'TRANSFER', 'TRANSFER_BCA', 'QRIS', 'OTA_VCC', 'OTA_SETTLEMENT'),
     allowNull: false,
   },
   notes: {

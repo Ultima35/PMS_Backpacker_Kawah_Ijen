@@ -5,6 +5,7 @@ const morgan = require('morgan');
 require('dotenv').config();
 
 const { sequelize } = require('./models');
+const { getJwtSecret } = require('./config/jwt');
 const seedInitialData = require('./seeders/initialData');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -78,6 +79,7 @@ app.use(errorHandler);
 // Database connection & Server initialization
 const startServer = async () => {
   try {
+    getJwtSecret();
     await sequelize.authenticate();
     console.log('✅ Database connected successfully to MySQL.');
 

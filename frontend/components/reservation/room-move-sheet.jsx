@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import api from "@/lib/api";
-import { formatRupiah } from "@/components/common/currency-format";
+import { GENDER_POLICY_LABELS } from "@/lib/utils";
 import {
   Sheet,
   SheetContent,
@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { BedDouble, ArrowRight, AlertCircle } from "lucide-react";
+import { BedDouble, AlertCircle } from "lucide-react";
 
 export default function RoomMoveSheet({
   isOpen,
@@ -100,7 +100,7 @@ export default function RoomMoveSheet({
               <option value="">-- Pilih Kamar Tujuan --</option>
               {units.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.unit_name} — {u.room_type_label} ({u.gender_policy})
+                  {u.unit_name} — {u.room_type_label} ({GENDER_POLICY_LABELS[u.gender_policy] || u.gender_policy})
                 </option>
               ))}
             </select>

@@ -35,6 +35,53 @@ const getDateRange = (startDate, endDate) => {
   return dates;
 };
 
+const calculateChannelFinancials = (grossAmount, channel) => {
+  const gross_room_amount = parseFloat(Number(grossAmount || 0).toFixed(2));
+  if (channel && channel.code === 'HOUSE_USE') {
+    return { gross_room_amount: 0, ota_fee_amount: 0, net_revenue_amount: 0 };
+  }
+  if (channel && channel.channel_type === 'OTA') {
+    const ota_fee_amount = parseFloat(
+      ((gross_room_amount * parseFloat(channel.default_fee_percentage || 0)) / 100).toFixed(2)
+    );
+    return {
+      gross_room_amount,
+      ota_fee_amount,
+      net_revenue_amount: parseFloat((gross_room_amount - ota_fee_amount).toFixed(2)),
+    };
+  }
+  return { gross_room_amount, ota_fee_amount: 0, net_revenue_amount: gross_room_amount };
+};
+
+const recalculateReservationFromActiveStays = async (reservation, transaction) => {
+  const allActiveStays = await ReservationStay.findAll({
+    where: { reservation_id: reservation.id, stay_status: 'ACTIVE' },
+    transaction,
+  });
+  const rawGross = allActiveStays.reduce((sum, s) => sum + parseFloat(s.nightly_rate), 0);
+  const financials = calculateChannelFinancials(rawGross, reservation.bookingChannel);
+  await reservation.update(financials, { transaction });
+};
+
+const getReservationIncludes = ({ includeTransactions = true } = {}) => {
+  const includes = [
+    { model: Guest, as: 'guest' },
+    { model: BookingChannel, as: 'bookingChannel' },
+    {
+      model: ReservationStay,
+      as: 'stays',
+      include: [{ model: Unit, as: 'unit' }],
+    },
+  ];
+  if (includeTransactions) {
+    includes.push({
+      model: Transaction,
+      as: 'transactions',
+    });
+  }
+  return includes;
+};
+
 exports.validateReservation = [
   body('guest_id').isInt().withMessage('Valid guest_id is required.'),
   body('booking_channel_id').isInt().withMessage('Valid booking_channel_id is required.'),
@@ -83,18 +130,10 @@ exports.getAll = async (req, res, next) => {
 exports.getById = async (req, res, next) => {
   try {
     const reservation = await Reservation.findByPk(req.params.id, {
-      include: [
-        { model: Guest, as: 'guest' },
-        { model: BookingChannel, as: 'bookingChannel' },
-        {
-          model: ReservationStay, as: 'stays',
-          include: [{ model: Unit, as: 'unit' }],
-          order: [['stay_date', 'ASC']],
-        },
-        {
-          model: Transaction, as: 'transactions',
-          order: [['created_at', 'DESC']],
-        },
+      include: getReservationIncludes(),
+      order: [
+        [{ model: ReservationStay, as: 'stays' }, 'stay_date', 'ASC'],
+        [{ model: Transaction, as: 'transactions' }, 'created_at', 'DESC'],
       ],
     });
 
@@ -172,21 +211,12 @@ exports.create = async (req, res, next) => {
 
     // Calculate amounts
     const nightCount = stayDates.length;
-    let gross_room_amount = parseFloat(nightly_rate) * nightCount;
-    let ota_fee_amount = 0;
-    let net_revenue_amount = gross_room_amount;
-    let reservation_status = 'RESERVED';
-
-    // HOUSE_USE → 0
-    if (channel.code === 'HOUSE_USE') {
-      gross_room_amount = 0;
-      ota_fee_amount = 0;
-      net_revenue_amount = 0;
-      reservation_status = 'HOUSE_USE';
-    } else if (channel.channel_type === 'OTA') {
-      ota_fee_amount = parseFloat((gross_room_amount * parseFloat(channel.default_fee_percentage) / 100).toFixed(2));
-      net_revenue_amount = parseFloat((gross_room_amount - ota_fee_amount).toFixed(2));
-    }
+    const {
+      gross_room_amount,
+      ota_fee_amount,
+      net_revenue_amount,
+    } = calculateChannelFinancials(parseFloat(nightly_rate) * nightCount, channel);
+    const reservation_status = channel.code === 'HOUSE_USE' ? 'HOUSE_USE' : 'RESERVED';
 
     const booking_code = await generateBookingCode();
 
@@ -216,11 +246,7 @@ exports.create = async (req, res, next) => {
 
     // Reload with associations
     const result = await Reservation.findByPk(reservation.id, {
-      include: [
-        { model: Guest, as: 'guest' },
-        { model: BookingChannel, as: 'bookingChannel' },
-        { model: ReservationStay, as: 'stays', include: [{ model: Unit, as: 'unit' }] },
-      ],
+      include: getReservationIncludes({ includeTransactions: false }),
     });
 
     res.status(201).json({ success: true, data: result });
@@ -380,30 +406,12 @@ exports.roomMove = async (req, res, next) => {
     await ReservationStay.bulkCreate(newStays, { transaction: t });
 
     // Recalculate gross amount from all ACTIVE stays
-    const allActiveStays = await ReservationStay.findAll({
-      where: { reservation_id: reservation.id, stay_status: 'ACTIVE' },
-      transaction: t,
-    });
-
-    const gross_room_amount = allActiveStays.reduce((sum, s) => sum + parseFloat(s.nightly_rate), 0);
-    let ota_fee_amount = 0;
-    let net_revenue_amount = gross_room_amount;
-
-    if (reservation.bookingChannel && reservation.bookingChannel.channel_type === 'OTA') {
-      ota_fee_amount = parseFloat((gross_room_amount * parseFloat(reservation.bookingChannel.default_fee_percentage) / 100).toFixed(2));
-      net_revenue_amount = parseFloat((gross_room_amount - ota_fee_amount).toFixed(2));
-    }
-
-    await reservation.update({ gross_room_amount, ota_fee_amount, net_revenue_amount }, { transaction: t });
+    await recalculateReservationFromActiveStays(reservation, t);
 
     await t.commit();
 
     const result = await Reservation.findByPk(id, {
-      include: [
-        { model: Guest, as: 'guest' },
-        { model: BookingChannel, as: 'bookingChannel' },
-        { model: ReservationStay, as: 'stays', include: [{ model: Unit, as: 'unit' }] },
-      ],
+      include: getReservationIncludes({ includeTransactions: false }),
     });
 
     res.json({ success: true, data: result });
@@ -494,12 +502,7 @@ exports.addPenalty = async (req, res, next) => {
     await t.commit();
 
     const result = await Reservation.findByPk(id, {
-      include: [
-        { model: Guest, as: 'guest' },
-        { model: BookingChannel, as: 'bookingChannel' },
-        { model: ReservationStay, as: 'stays', include: [{ model: Unit, as: 'unit' }] },
-        { model: Transaction, as: 'transactions' },
-      ],
+      include: getReservationIncludes(),
     });
     res.json({ success: true, message: `Denda waktu berhasil ditambahkan: Rp ${amount.toLocaleString('id-ID')}`, data: result });
   } catch (error) {
@@ -601,21 +604,7 @@ exports.extendStay = async (req, res, next) => {
     await ReservationStay.bulkCreate(newStayRecords, { transaction: t });
 
     // Recalculate gross and net
-    const allActiveStays = await ReservationStay.findAll({
-      where: { reservation_id: reservation.id, stay_status: 'ACTIVE' },
-      transaction: t,
-    });
-
-    const gross_room_amount = allActiveStays.reduce((sum, s) => sum + parseFloat(s.nightly_rate), 0);
-    let ota_fee_amount = 0;
-    let net_revenue_amount = gross_room_amount;
-
-    if (reservation.bookingChannel && reservation.bookingChannel.channel_type === 'OTA') {
-      ota_fee_amount = parseFloat((gross_room_amount * parseFloat(reservation.bookingChannel.default_fee_percentage) / 100).toFixed(2));
-      net_revenue_amount = parseFloat((gross_room_amount - ota_fee_amount).toFixed(2));
-    }
-
-    await reservation.update({ gross_room_amount, ota_fee_amount, net_revenue_amount }, { transaction: t });
+    await recalculateReservationFromActiveStays(reservation, t);
 
     // If payment recorded for the extension
     const extensionAmount = extensionDates.length * rate;
@@ -634,12 +623,7 @@ exports.extendStay = async (req, res, next) => {
     await t.commit();
 
     const result = await Reservation.findByPk(id, {
-      include: [
-        { model: Guest, as: 'guest' },
-        { model: BookingChannel, as: 'bookingChannel' },
-        { model: ReservationStay, as: 'stays', include: [{ model: Unit, as: 'unit' }] },
-        { model: Transaction, as: 'transactions' },
-      ],
+      include: getReservationIncludes(),
     });
 
     res.json({

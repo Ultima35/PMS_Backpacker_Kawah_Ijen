@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import api from "@/lib/api";
+import { flattenBookableUnits, GENDER_POLICY_LABELS } from "@/lib/utils";
 import { formatRupiah } from "@/components/common/currency-format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,16 +56,7 @@ export default function NewReservationPage() {
           api.get("/booking-channels"),
         ]);
         const allUnits = resUnits.data?.data || resUnits.data || [];
-        // Flatten units so all 14 bookable units (8 beds + 6 private rooms) are available
-        const bookable = [];
-        allUnits.forEach((u) => {
-          if (u.unit_category === "PRIVATE_ROOM" || u.unit_category === "DORM_BED") {
-            bookable.push(u);
-          }
-          if (u.beds && Array.isArray(u.beds)) {
-            u.beds.forEach((b) => bookable.push(b));
-          }
-        });
+        const bookable = flattenBookableUnits(allUnits);
         setUnits(bookable);
         if (initialUnitId) {
           setUnitId(initialUnitId);
@@ -218,7 +210,7 @@ export default function NewReservationPage() {
           {/* Section 1: Guest Data */}
           <Card className="border-slate-200 shadow-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-800">
+              <CardTitle as="h2" className="text-base font-semibold flex items-center gap-2 text-slate-800">
                 <User className="w-4 h-4 text-indigo-600" />
                 <span>1. Data Tamu</span>
               </CardTitle>
@@ -230,7 +222,7 @@ export default function NewReservationPage() {
                   <Input
                     id="guestName"
                     required
-                    placeholder="Contoh: Sarah Connor"
+                    placeholder="Contoh: Siti Aminah"
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                   />
@@ -290,7 +282,7 @@ export default function NewReservationPage() {
           {/* Section 2: Room & Channel */}
           <Card className="border-slate-200 shadow-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-800">
+              <CardTitle as="h2" className="text-base font-semibold flex items-center gap-2 text-slate-800">
                 <BedDouble className="w-4 h-4 text-indigo-600" />
                 <span>2. Detail Kamar & Tanggal</span>
               </CardTitle>
@@ -307,7 +299,7 @@ export default function NewReservationPage() {
                   >
                     {units.map((u) => (
                       <option key={u.id} value={u.id}>
-                        {u.unit_name} — {u.room_type_label} ({u.gender_policy})
+                        {u.unit_name} — {u.room_type_label} ({GENDER_POLICY_LABELS[u.gender_policy] || u.gender_policy})
                       </option>
                     ))}
                   </select>
@@ -381,7 +373,7 @@ export default function NewReservationPage() {
         <div className="space-y-6">
           <Card className="border-slate-200 shadow-sm sticky top-24">
             <CardHeader className="pb-3 border-b border-slate-100">
-              <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-800">
+              <CardTitle as="h2" className="text-base font-semibold flex items-center gap-2 text-slate-800">
                 <DollarSign className="w-4 h-4 text-emerald-600" />
                 <span>Rincian Tagihan</span>
               </CardTitle>

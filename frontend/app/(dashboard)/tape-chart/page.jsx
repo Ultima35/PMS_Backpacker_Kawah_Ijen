@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from "react";
 import api from "@/lib/api";
+import { flattenBookableUnits } from "@/lib/utils";
 import { format, addDays, subDays } from "date-fns";
-import { id } from "date-fns/locale";
 import TapeChartGrid from "@/components/tape-chart/tape-chart-grid";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Calendar, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 
 export default function TapeChartPage() {
   const [startDate, setStartDate] = useState(new Date());
@@ -26,19 +26,7 @@ export default function TapeChartPage() {
       // Fetch units
       const resUnits = await api.get("/units");
       const allUnits = resUnits.data?.data || resUnits.data || [];
-
-      // Flatten units (if dorms return beds) so all 14 bookable units are included
-      const flatBookable = [];
-      allUnits.forEach((u) => {
-        if (u.unit_category === "PRIVATE_ROOM" || u.unit_category === "DORM_BED") {
-          flatBookable.push(u);
-        }
-        if (u.beds && Array.isArray(u.beds)) {
-          u.beds.forEach((b) => flatBookable.push(b));
-        }
-      });
-
-      setUnits(flatBookable);
+      setUnits(flattenBookableUnits(allUnits));
 
       // Fetch availability matrix
       const resAvail = await api.get(`/availability?start_date=${startStr}&end_date=${endStr}`);

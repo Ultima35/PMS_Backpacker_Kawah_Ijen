@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import api from "@/lib/api";
 import { formatRupiah } from "@/components/common/currency-format";
@@ -30,22 +30,17 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
-  Legend
+  ResponsiveContainer
 } from "recharts";
 import {
   CalendarDays,
-  CalendarCheck2,
   Users,
   DollarSign,
   Plus,
   ArrowRight,
   TrendingUp,
-  BedDouble,
   Receipt,
   PieChart as PieIcon,
-  Sparkles,
-  ArrowUpRight,
   Wallet,
   AlertCircle,
   CheckCircle2,
@@ -66,6 +61,22 @@ export default function DashboardPage() {
   });
   const [expenseSaving, setExpenseSaving] = useState(false);
   const [expenseSuccess, setExpenseSuccess] = useState("");
+  const [expenseError, setExpenseError] = useState("");
+  const closeTimerRef = useRef(null);
+
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const handleExpenseModalOpenChange = (open) => {
+    clearCloseTimer();
+    setExpenseSuccess("");
+    setExpenseError("");
+    setShowExpenseModal(open);
+  };
 
   const fetchDashboardData = async () => {
     try {
@@ -93,12 +104,20 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchDashboardData();
+    return () => {
+      clearCloseTimer();
+    };
   }, []);
 
   // Handle Quick BOP Submit
   const handleQuickExpenseSubmit = async (e) => {
     e.preventDefault();
-    if (!expenseForm.amount || parseFloat(expenseForm.amount) <= 0) return;
+    setExpenseError("");
+    setExpenseSuccess("");
+    if (!expenseForm.amount || parseFloat(expenseForm.amount) <= 0) {
+      setExpenseError("Nominal pengeluaran harus lebih dari 0.");
+      return;
+    }
 
     try {
       setExpenseSaving(true);
@@ -108,18 +127,20 @@ export default function DashboardPage() {
         notes: expenseForm.notes || "Biaya Operasional Front Desk",
       });
       if (res.data?.success) {
-        setExpenseSuccess("Pengeluaran operasional berhasil dicatat!");
+        setExpenseSuccess("Pengeluaran operasional berhasil dicatat.");
         setExpenseForm({ amount: "", payment_method: "CASH", notes: "" });
         // Refresh analytics
         fetchDashboardData();
-        setTimeout(() => {
+        clearCloseTimer();
+        closeTimerRef.current = setTimeout(() => {
+          closeTimerRef.current = null;
           setExpenseSuccess("");
           setShowExpenseModal(false);
         }, 1500);
       }
     } catch (err) {
       console.error("Quick expense error:", err);
-      alert("Gagal mencatat pengeluaran: " + (err.response?.data?.message || err.message));
+      setExpenseError(err.response?.data?.message || "Gagal mencatat pengeluaran.");
     } finally {
       setExpenseSaving(false);
     }
@@ -155,53 +176,40 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-10">
-      {/* Top Header with Greeting & Quick Actions */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-7 rounded-3xl shadow-sm relative overflow-hidden">
-        {/* Subtle decorative glow */}
-        <div className="absolute -right-12 -top-12 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-semibold mb-2 backdrop-blur-sm border border-indigo-500/30">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-            <span>PMS Antigravity Edition &bull; 14 Slot Harian</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Backpacker Kawah Ijen
+    <div className="space-y-6 pb-10">
+      {/* Top Header & Quick Actions */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Ringkasan Operasional
           </h1>
-          <p className="text-slate-300 text-xs sm:text-sm mt-1 max-w-xl">
-            Sistem terpusat ketersediaan kamar, kasir operasional, dan analitik pendapatan hibrida (*Private Room & Dormitory*).
+          <p className="text-sm text-slate-600 mt-1">
+            Ketersediaan 14 unit harian, kasir operasional, dan analitik pendapatan Private Room serta Dormitory.
           </p>
         </div>
 
-        {/* Quick action buttons */}
-        <div className="flex items-center flex-wrap gap-2.5 relative z-10">
+        <div className="flex items-center flex-wrap gap-2">
           <Button
+            type="button"
             onClick={() => setShowExpenseModal(true)}
             variant="outline"
-            className="bg-slate-800/80 hover:bg-slate-700/80 text-white border-slate-700 gap-2 text-xs font-medium rounded-xl h-10 px-4"
+            className="gap-2 text-xs font-medium h-9 px-3.5"
           >
-            <Receipt className="w-4 h-4 text-amber-400" />
+            <Receipt className="w-4 h-4 text-slate-600" />
             <span>Catat BOP</span>
           </Button>
 
-          <Button
-            asChild
-            variant="outline"
-            className="bg-slate-800/80 hover:bg-slate-700/80 text-white border-slate-700 gap-2 text-xs font-medium rounded-xl h-10 px-4"
-          >
+          <Button asChild variant="outline" className="gap-2 text-xs font-medium h-9 px-3.5">
             <Link href="/tape-chart">
-              <CalendarDays className="w-4 h-4 text-emerald-400" />
+              <CalendarDays className="w-4 h-4 text-slate-600" />
               <span>Tape Chart</span>
             </Link>
           </Button>
 
-          <Button
-            asChild
-            className="bg-indigo-600 hover:bg-indigo-500 text-white gap-2 text-xs font-semibold rounded-xl h-10 px-4 shadow-sm shadow-indigo-500/30"
-          >
+          <Button asChild className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 text-xs font-medium h-9 px-4">
             <Link href="/reservasi/new">
               <Plus className="w-4 h-4" />
-              <span>+ Reservasi Baru</span>
+              <span>Reservasi Baru</span>
             </Link>
           </Button>
         </div>
@@ -209,118 +217,92 @@ export default function DashboardPage() {
 
       {/* 4 TOP KPI CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1: Okupansi Hari Ini */}
-        <Card className="border-slate-200 shadow-sm rounded-2xl hover:shadow-md transition-shadow relative overflow-hidden bg-white">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-indigo-600" />
+        <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <CardTitle as="h2" className="text-xs font-semibold text-slate-600">
               Okupansi Hari Ini
             </CardTitle>
-            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
-              <TrendingUp className="w-4 h-4" />
-            </div>
+            <TrendingUp className="w-4 h-4 text-slate-500" />
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-slate-900">
+              <span className="text-2xl sm:text-3xl font-semibold text-slate-900 tabular-nums">
                 {kpis.occupancyRateToday}%
               </span>
-              <span className="text-xs font-semibold text-slate-500">
+              <span className="text-xs font-medium text-slate-600 tabular-nums">
                 ({kpis.occupiedToday}/{kpis.totalCapacity} unit)
               </span>
             </div>
-            {/* Progress bar */}
-            <div className="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
-              <div
-                className="bg-indigo-600 h-1.5 rounded-full transition-all duration-500"
-                style={{ width: `${Math.min(kpis.occupancyRateToday, 100)}%` }}
-              />
-            </div>
-            <p className="text-[11px] text-slate-500 mt-2 flex items-center justify-between">
-              <span>Kapasitas Tersedia</span>
-              <span className="font-semibold text-slate-700">{kpis.totalCapacity - kpis.occupiedToday} slot kosong</span>
+            <p className="text-xs text-slate-600 mt-3 flex items-center justify-between">
+              <span>Kapasitas tersedia</span>
+              <span className="font-medium text-slate-700 tabular-nums">{kpis.totalCapacity - kpis.occupiedToday} slot kosong</span>
             </p>
           </CardContent>
         </Card>
 
-        {/* KPI 2: Total Net Revenue */}
-        <Card className="border-slate-200 shadow-sm rounded-2xl hover:shadow-md transition-shadow relative overflow-hidden bg-white">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500" />
+        <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <CardTitle as="h2" className="text-xs font-semibold text-slate-600">
               Total Net Revenue
             </CardTitle>
-            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
-              <Wallet className="w-4 h-4" />
-            </div>
+            <Wallet className="w-4 h-4 text-slate-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 truncate">
+            <div className="text-2xl sm:text-3xl font-semibold text-slate-900 truncate tabular-nums">
               {formatRupiah(kpis.totalNetRevenue)}
             </div>
-            <p className="text-[11px] text-slate-500 mt-2 flex items-center justify-between">
-              <span>Gross: {formatRupiah(kpis.totalGrossRevenue)}</span>
-              <span className="text-emerald-700 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded text-[10px]">
-                Net OTA
-              </span>
+            <p className="text-xs text-slate-600 mt-3 tabular-nums">
+              Gross: {formatRupiah(kpis.totalGrossRevenue)}
             </p>
-            <p className="text-[10px] text-slate-600 mt-0.5">
-              Sudah dipotong komisi saluran OTA
+            <p className="text-xs text-slate-600 mt-0.5">
+              Setelah potongan komisi OTA
             </p>
           </CardContent>
         </Card>
 
-        {/* KPI 3: Laba Bersih (NOI) */}
-        <Card className="border-slate-200 shadow-sm rounded-2xl hover:shadow-md transition-shadow relative overflow-hidden bg-white">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500" />
+        <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <CardTitle as="h2" className="text-xs font-semibold text-slate-600">
               Laba Bersih (NOI)
             </CardTitle>
-            <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
-              <DollarSign className="w-4 h-4" />
-            </div>
+            <DollarSign className="w-4 h-4 text-slate-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 truncate">
+            <div className="text-2xl sm:text-3xl font-semibold text-slate-900 truncate tabular-nums">
               {formatRupiah(kpis.noi)}
             </div>
-            <p className="text-[11px] text-slate-500 mt-2 flex items-center justify-between">
+            <p className="text-xs text-slate-600 mt-3 flex items-center justify-between">
               <span>Beban BOP:</span>
-              <span className="font-semibold text-red-600">-{formatRupiah(kpis.totalBopExpense)}</span>
+              <span className="font-medium text-rose-700 tabular-nums">-{formatRupiah(kpis.totalBopExpense)}</span>
             </p>
-            <p className="text-[10px] text-slate-600 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Net Revenue dikurangi Total Beban BOP
             </p>
           </CardContent>
         </Card>
 
-        {/* KPI 4: Tamu In-House */}
-        <Card className="border-slate-200 shadow-sm rounded-2xl hover:shadow-md transition-shadow relative overflow-hidden bg-white">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-orange-500" />
+        <Card className="border-slate-200 shadow-sm rounded-2xl bg-white">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <CardTitle as="h2" className="text-xs font-semibold text-slate-600">
               Tamu In-House
             </CardTitle>
-            <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
-              <Users className="w-4 h-4" />
-            </div>
+            <Users className="w-4 h-4 text-slate-500" />
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-slate-900">
+              <span className="text-2xl sm:text-3xl font-semibold text-slate-900 tabular-nums">
                 {kpis.activeGuestsCount}
               </span>
-              <span className="text-xs font-medium text-slate-500">Tamu Terdaftar</span>
+              <span className="text-xs font-medium text-slate-600">Tamu terdaftar</span>
             </div>
-            <p className="text-[11px] text-slate-500 mt-2 flex items-center justify-between">
-              <span>Status Check-In Aktif</span>
-              <Link href="/tamu" className="text-indigo-600 font-semibold hover:underline">
+            <p className="text-xs text-slate-600 mt-3 flex items-center justify-between">
+              <span>Status Check-In aktif</span>
+              <Link href="/tamu" className="text-indigo-700 font-medium hover:underline">
                 Lihat Tamu &rarr;
               </Link>
             </p>
-            <p className="text-[10px] text-slate-600 mt-0.5">
-              Kamar dan Bed yang sedang dihuni
+            <p className="text-xs text-slate-600 mt-0.5">
+              Kamar dan bed yang sedang dihuni
             </p>
           </CardContent>
         </Card>
@@ -332,7 +314,7 @@ export default function DashboardPage() {
         <Card className="lg:col-span-2 border-slate-200 shadow-sm rounded-2xl overflow-hidden bg-white">
           <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
             <div>
-              <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <CardTitle as="h2" className="text-base font-semibold text-slate-900 flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-indigo-600" />
                 <span>Tren Okupansi & Pendapatan Bersih (30 Hari)</span>
               </CardTitle>
@@ -439,7 +421,7 @@ export default function DashboardPage() {
         {/* CHART 2: Channel Distribution Pie (Width 1/3) */}
         <Card className="border-slate-200 shadow-sm rounded-2xl overflow-hidden bg-white flex flex-col justify-between">
           <CardHeader className="pb-2 border-b border-slate-100">
-            <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <CardTitle as="h2" className="text-base font-semibold text-slate-900 flex items-center gap-2">
               <PieIcon className="w-4 h-4 text-indigo-600" />
               <span>Distribusi Channel</span>
             </CardTitle>
@@ -514,7 +496,7 @@ export default function DashboardPage() {
         {/* Private vs Dormitory Bar Chart */}
         <Card className="border-slate-200 shadow-sm rounded-2xl overflow-hidden bg-white">
           <CardHeader className="pb-2 border-b border-slate-100">
-            <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <CardTitle as="h2" className="text-base font-semibold text-slate-900 flex items-center gap-2">
               <Building2 className="w-4 h-4 text-indigo-600" />
               <span>Pendapatan: Privat vs Asrama</span>
             </CardTitle>
@@ -565,7 +547,7 @@ export default function DashboardPage() {
         <Card className="lg:col-span-2 border-slate-200 shadow-sm rounded-2xl overflow-hidden bg-white">
           <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-slate-100">
             <div>
-              <CardTitle className="text-base font-bold text-slate-900">
+              <CardTitle as="h2" className="text-base font-semibold text-slate-900">
                 Reservasi Terkini
               </CardTitle>
               <CardDescription className="text-xs">
@@ -624,7 +606,7 @@ export default function DashboardPage() {
                             name={res.bookingChannel?.name}
                           />
                         </td>
-                        <td className="px-5 py-3.5 font-semibold text-slate-800 text-xs sm:text-sm">
+                        <td className="px-5 py-3.5 font-semibold text-slate-800 text-xs sm:text-sm tabular-nums">
                           {formatRupiah(res.gross_room_amount)}
                         </td>
                         <td className="px-5 py-3.5">
@@ -648,10 +630,10 @@ export default function DashboardPage() {
       </div>
 
       {/* QUICK EXPENSE MODAL (BOP) */}
-      <Dialog open={showExpenseModal} onOpenChange={setShowExpenseModal}>
+      <Dialog open={showExpenseModal} onOpenChange={handleExpenseModalOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <DialogTitle className="text-base font-semibold text-slate-900 flex items-center gap-2">
               <Receipt className="w-4 h-4 text-indigo-600" />
               <span>Catat Beban Operasional (BOP)</span>
             </DialogTitle>
@@ -668,12 +650,20 @@ export default function DashboardPage() {
               </div>
             )}
 
+            {expenseError && (
+              <div className="p-3 bg-rose-50 text-rose-800 border border-rose-200 rounded-lg flex items-center gap-2 text-xs font-semibold">
+                <AlertCircle className="w-4 h-4 text-rose-700 flex-shrink-0" />
+                <span>{expenseError}</span>
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <Label htmlFor="bop-amount">Nominal Pengeluaran (Rp) *</Label>
               <Input
                 id="bop-amount"
                 name="amount"
                 type="number"
+                min="1"
                 required
                 placeholder="Contoh: 50000"
                 value={expenseForm.amount}
@@ -714,7 +704,7 @@ export default function DashboardPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setShowExpenseModal(false)}
+                onClick={() => handleExpenseModalOpenChange(false)}
               >
                 Batal
               </Button>

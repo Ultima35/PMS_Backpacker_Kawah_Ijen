@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { format, addDays, parseISO, isSameDay } from "date-fns";
+import { format, addDays, isSameDay } from "date-fns";
 import { id } from "date-fns/locale";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,8 +13,9 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { formatRupiah } from "@/components/common/currency-format";
+import { GENDER_POLICY_LABELS } from "@/lib/utils";
 import StatusBadge from "@/components/common/status-badge";
-import { Calendar, User, ArrowRight, BedDouble, AlertCircle } from "lucide-react";
+import { Calendar, ArrowRight, BedDouble } from "lucide-react";
 
 export default function TapeChartGrid({ units, availabilityData, startDate, daysCount = 14 }) {
   const [selectedCell, setSelectedCell] = useState(null);
@@ -60,20 +60,20 @@ export default function TapeChartGrid({ units, availabilityData, startDate, days
       <div className="p-4 border-b border-slate-100 flex flex-wrap items-center gap-4 text-xs">
         <span className="font-semibold text-slate-700">Keterangan:</span>
         <div className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded bg-emerald-500 inline-block" />
-          <span className="text-slate-600">Tersedia</span>
+          <span className="w-3.5 h-3.5 rounded bg-emerald-50 border border-emerald-200 inline-block" />
+          <span className="text-slate-600">Tersedia (Buka)</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-3.5 h-3.5 rounded bg-blue-500 inline-block" />
-          <span className="text-slate-600">Reserved</span>
+          <span className="text-slate-600">Reserved (Res)</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded bg-emerald-700 inline-block" />
-          <span className="text-slate-600">Checked In</span>
+          <span className="w-3.5 h-3.5 rounded bg-emerald-600 inline-block" />
+          <span className="text-slate-600">Checked In (In)</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded bg-purple-500 inline-block" />
-          <span className="text-slate-600">House Use</span>
+          <span className="w-3.5 h-3.5 rounded bg-purple-600 inline-block" />
+          <span className="text-slate-600">House Use (HU)</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-3.5 h-3.5 rounded bg-slate-400 inline-block" />
@@ -87,7 +87,7 @@ export default function TapeChartGrid({ units, availabilityData, startDate, days
           {/* Header Dates */}
           <thead>
             <tr className="bg-slate-100/80 border-b border-slate-200">
-              <th className="sticky left-0 z-20 bg-slate-100 px-4 py-3 text-left font-bold text-slate-700 min-w-[160px] border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+              <th className="sticky left-0 z-20 bg-slate-100 px-2.5 sm:px-4 py-3 text-left font-bold text-slate-700 min-w-[120px] sm:min-w-[160px] border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
                 Kamar / Bed
               </th>
               {dateList.map((d, index) => {
@@ -109,19 +109,17 @@ export default function TapeChartGrid({ units, availabilityData, startDate, days
 
           {/* Body Units */}
           <tbody className="divide-y divide-slate-100">
-            {units.map((unit) => {
-              const isDormBed = unit.unit_category === "DORM_BED";
-              return (
+            {units.map((unit) => (
                 <tr key={unit.id} className="hover:bg-slate-50/60 transition-colors">
                   {/* Sticky Unit Column */}
-                  <td className="sticky left-0 z-10 bg-white px-4 py-2.5 font-medium text-slate-800 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+                  <td className="sticky left-0 z-10 bg-white px-2.5 sm:px-4 py-2.5 font-medium text-slate-800 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
                     <div className="flex items-center gap-2">
-                      <BedDouble className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                      <BedDouble className="w-4 h-4 text-slate-500 flex-shrink-0 hidden sm:block" />
                       <div className="truncate">
                         <div className="font-semibold text-xs text-slate-900 leading-tight">
                           {unit.unit_name}
                         </div>
-                        <div className="text-[10px] text-slate-500">
+                        <div className="text-[11px] text-slate-600">
                           {unit.room_type_label}
                         </div>
                       </div>
@@ -154,7 +152,7 @@ export default function TapeChartGrid({ units, availabilityData, startDate, days
                       }
                     }
 
-                    const cellAriaLabel = `${unit.unit_name}, ${format(d, "d MMMM yyyy", { locale: id })}, ${statusText}`;
+                    const cellAriaLabel = `${label} — ${unit.unit_name}, ${format(d, "d MMMM yyyy", { locale: id })}, ${statusText}`;
 
                     return (
                       <td
@@ -175,8 +173,7 @@ export default function TapeChartGrid({ units, availabilityData, startDate, days
                     );
                   })}
                 </tr>
-              );
-            })}
+            ))}
           </tbody>
         </table>
       </div>
@@ -224,34 +221,34 @@ export default function TapeChartGrid({ units, availabilityData, startDate, days
                 </div>
 
                 <DialogFooter className="flex gap-2 sm:justify-end">
-                  <Link href={`/reservasi/${selectedCell.booking.reservation?.id}`}>
-                    <Button className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 gap-1.5 text-xs">
+                  <Button asChild className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 gap-1.5 text-xs">
+                    <Link href={`/reservasi/${selectedCell.booking.reservation?.id}`}>
                       <span>Buka Detail Reservasi</span>
                       <ArrowRight className="w-4 h-4" />
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </DialogFooter>
               </div>
             ) : (
               <div className="space-y-4 py-2">
                 <div className="p-4 bg-emerald-50 text-emerald-800 rounded-lg text-sm border border-emerald-200">
-                  <p className="font-semibold">Unit ini Tersedia untuk dipesan!</p>
+                  <p className="font-semibold">Unit ini tersedia untuk dipesan</p>
                   <p className="text-xs text-emerald-700 mt-1">
-                    Kategori: {selectedCell.unit.room_type_label} ({selectedCell.unit.gender_policy})
+                    Kategori: {selectedCell.unit.room_type_label} ({GENDER_POLICY_LABELS[selectedCell.unit.gender_policy] || selectedCell.unit.gender_policy})
                   </p>
                 </div>
 
                 <DialogFooter>
-                  <Link
-                    href={`/reservasi/new?unit_id=${selectedCell.unit.id}&date=${format(
-                      selectedCell.date,
-                      "yyyy-MM-dd"
-                    )}`}
-                  >
-                    <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-xs">
+                  <Button asChild className="w-full bg-indigo-600 hover:bg-indigo-700 text-xs">
+                    <Link
+                      href={`/reservasi/new?unit_id=${selectedCell.unit.id}&date=${format(
+                        selectedCell.date,
+                        "yyyy-MM-dd"
+                      )}`}
+                    >
                       Buat Reservasi di Unit Ini
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </DialogFooter>
               </div>
             )}

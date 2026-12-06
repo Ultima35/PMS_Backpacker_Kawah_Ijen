@@ -121,12 +121,13 @@ export default function ReportsPage() {
       </div>
 
       <Tabs defaultValue="daily-cash" className="w-full space-y-6">
-        <TabsList className="bg-slate-100 p-1">
+        <TabsList className="bg-slate-100 p-1 flex flex-wrap h-auto w-full sm:w-fit gap-1">
           <TabsTrigger value="daily-cash" className="text-xs font-semibold">
             Kas Harian (Front Desk)
           </TabsTrigger>
-          <TabsTrigger value="revenue" className="text-xs font-semibold">
-            Pendapatan & Komisi OTA {isAdmin ? "" : "🔒"}
+          <TabsTrigger value="revenue" className="text-xs font-semibold flex items-center">
+            <span>Pendapatan & Komisi OTA</span>
+            {!isAdmin && <Lock className="w-3.5 h-3.5 ml-1.5 inline" />}
           </TabsTrigger>
           <TabsTrigger value="occupancy" className="text-xs font-semibold">
             Tingkat Okupansi Kamar

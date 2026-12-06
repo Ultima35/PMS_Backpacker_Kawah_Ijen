@@ -1,7 +1,15 @@
 const jwt = require('jsonwebtoken');
 const { User } = require('../models');
+const { getJwtSecret } = require('../config/jwt');
 
 const authenticate = async (req, res, next) => {
+  let jwtSecret;
+  try {
+    jwtSecret = getJwtSecret();
+  } catch (configError) {
+    return next(configError);
+  }
+
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -9,7 +17,7 @@ const authenticate = async (req, res, next) => {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'bkihd_jwt_secret_key_2026_super_secure');
+    const decoded = jwt.verify(token, jwtSecret);
 
     const user = await User.findByPk(decoded.id);
     if (!user || !user.is_active) {

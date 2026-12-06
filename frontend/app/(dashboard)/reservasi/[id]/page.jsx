@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import api from "@/lib/api";
+import { flattenBookableUnits, TRANSACTION_TYPE_LABELS, PAYMENT_METHOD_LABELS } from "@/lib/utils";
 import { formatRupiah } from "@/components/common/currency-format";
 import StatusBadge from "@/components/common/status-badge";
 import ChannelBadge from "@/components/common/channel-badge";
@@ -76,16 +77,7 @@ export default function ReservationDetailPage() {
     // Load units for room move
     api.get("/units").then((res) => {
       const all = res.data?.data || res.data || [];
-      const bookable = [];
-      all.forEach((u) => {
-        if (u.unit_category === "PRIVATE_ROOM" || u.unit_category === "DORM_BED") {
-          bookable.push(u);
-        }
-        if (u.beds && Array.isArray(u.beds)) {
-          u.beds.forEach((b) => bookable.push(b));
-        }
-      });
-      setUnits(bookable);
+      setUnits(flattenBookableUnits(all));
     });
   }, [id]);
 
@@ -217,7 +209,7 @@ export default function ReservationDetailPage() {
             <ArrowLeft className="w-5 h-5 text-slate-600" />
           </Button>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-mono">
                 {reservation.booking_code}
               </h1>
@@ -470,11 +462,11 @@ export default function ReservationDetailPage() {
                             {new Date(t.created_at).toLocaleString("id-ID")}
                           </td>
                           <td className="px-4 py-3 font-semibold text-slate-800">
-                            {t.transaction_type}
+                            {TRANSACTION_TYPE_LABELS[t.transaction_type] || t.transaction_type}
                           </td>
                           <td className="px-4 py-3">
                             <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded font-medium text-[10px]">
-                              {t.payment_method}
+                              {PAYMENT_METHOD_LABELS[t.payment_method] || t.payment_method}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-slate-600">{t.notes || "-"}</td>
@@ -682,7 +674,7 @@ export default function ReservationDetailPage() {
           </DialogHeader>
           <form onSubmit={handleRefund} className="space-y-4 py-2">
             <div className="p-3 bg-purple-50 text-purple-800 text-xs rounded-lg">
-              Transaksi refund akan dicatat sebagai <strong>CASH_OUT</strong> pada laporan kas harian agar neraca kasir tetap seimbang.
+              Transaksi refund akan dicatat sebagai <strong>kas keluar</strong> pada laporan kas harian agar neraca kasir tetap seimbang.
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="refundAmount">Nominal Refund (Rp) *</Label>

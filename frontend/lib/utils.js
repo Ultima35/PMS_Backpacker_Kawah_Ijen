@@ -5,6 +5,20 @@ export function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
+export function flattenBookableUnits(units = []) {
+  if (!Array.isArray(units)) return [];
+  const bookable = [];
+  units.forEach((u) => {
+    if (u.unit_category === "PRIVATE_ROOM" || u.unit_category === "DORM_BED") {
+      bookable.push(u);
+    }
+    if (Array.isArray(u.beds)) {
+      u.beds.forEach((b) => bookable.push(b));
+    }
+  });
+  return bookable;
+}
+
 export function formatCurrency(amount) {
   if (amount == null) return "Rp 0";
   return `Rp ${Number(amount).toLocaleString("id-ID")}`;
@@ -25,6 +39,30 @@ export function formatDateInput(date) {
   const d = new Date(date);
   return d.toISOString().split("T")[0];
 }
+
+export const GENDER_POLICY_LABELS = {
+  FEMALE_ONLY: "Khusus Perempuan",
+  MALE_ONLY: "Khusus Laki-laki",
+  MIXED: "Privat / Umum",
+};
+
+export const TRANSACTION_TYPE_LABELS = {
+  PAYMENT: "Pembayaran",
+  REFUND: "Refund",
+  REFUND_OUT: "Refund Keluar",
+  ADD_ON: "Layanan Tambahan",
+  PENALTY: "Denda Waktu",
+  OPERATIONAL_EXPENSE: "Biaya Operasional",
+};
+
+export const PAYMENT_METHOD_LABELS = {
+  CASH: "Tunai",
+  TRANSFER: "Transfer Bank",
+  TRANSFER_BCA: "Transfer BCA",
+  QRIS: "QRIS",
+  OTA_VCC: "OTA VCC",
+  OTA_SETTLEMENT: "OTA Settlement",
+};
 
 export const STATUS_COLORS = {
   RESERVED: "bg-blue-100 text-blue-800 border-blue-200",

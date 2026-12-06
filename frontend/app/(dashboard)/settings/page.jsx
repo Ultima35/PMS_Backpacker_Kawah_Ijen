@@ -14,10 +14,8 @@ import {
   Save,
   CheckCircle2,
   AlertCircle,
-  Building,
   RefreshCw,
-  Lock,
-  Sparkles
+  Lock
 } from "lucide-react";
 
 export default function SettingsPage() {
@@ -75,7 +73,7 @@ export default function SettingsPage() {
       setMessage({ type: "", text: "" });
       const res = await api.put("/v1/settings", settings);
       if (res.data?.success) {
-        setMessage({ type: "success", text: "Pengaturan kebijakan waktu & sistem berhasil disimpan!" });
+        setMessage({ type: "success", text: "Pengaturan kebijakan waktu dan sistem berhasil disimpan." });
       }
     } catch (err) {
       console.error("Save error:", err);
@@ -94,7 +92,7 @@ export default function SettingsPage() {
         setUnits((prev) =>
           prev.map((u) => (u.id === unitId ? { ...u, ...res.data.data } : u))
         );
-        setMessage({ type: "success", text: `Unit ${res.data.data?.unit_code} berhasil diperbarui!` });
+        setMessage({ type: "success", text: `Unit ${res.data.data?.unit_code} berhasil diperbarui.` });
       }
     } catch (err) {
       console.error("Update unit error:", err);
@@ -113,7 +111,7 @@ export default function SettingsPage() {
         setChannels((prev) =>
           prev.map((c) => (c.id === channelId ? { ...c, default_fee_percentage: fee } : c))
         );
-        setMessage({ type: "success", text: `Komisi channel ${res.data.data?.name} berhasil diubah ke ${fee}%!` });
+        setMessage({ type: "success", text: `Komisi channel ${res.data.data?.name} berhasil diubah ke ${fee}%.` });
       }
     } catch (err) {
       console.error("Update channel error:", err);
@@ -164,7 +162,7 @@ export default function SettingsPage() {
       {/* Alert Notification */}
       {message.text && (
         <div
-          className={`p-4 rounded-xl flex items-center gap-3 text-sm transition-all ${
+          className={`p-4 rounded-xl flex items-center gap-3 text-sm transition-colors ${
             message.type === "success"
               ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
               : "bg-red-50 text-red-800 border border-red-200"
@@ -181,7 +179,7 @@ export default function SettingsPage() {
 
       {/* Tabs */}
       <Tabs defaultValue="units" className="space-y-6">
-        <TabsList className="bg-slate-100 p-1 border border-slate-200 rounded-xl grid grid-cols-3 max-w-xl">
+        <TabsList className="bg-slate-100 p-1 border border-slate-200 rounded-xl flex flex-wrap h-auto w-full sm:w-fit gap-1">
           <TabsTrigger value="units" className="gap-2 data-[state=active]:bg-white data-[state=active]:text-indigo-600 data-[state=active]:shadow-sm rounded-lg text-xs sm:text-sm font-medium">
             <BedDouble className="w-4 h-4" />
             <span>Tarif & Status Kamar</span>
@@ -250,7 +248,7 @@ export default function SettingsPage() {
               return (
                 <Card
                   key={ch.id}
-                  className={`border transition-all ${
+                  className={`border transition-colors ${
                     isDirect ? "bg-slate-50/60 border-slate-200" : "bg-white border-slate-200 shadow-sm"
                   }`}
                 >
@@ -312,7 +310,7 @@ export default function SettingsPage() {
                       <h3>Early Check-In (ECI)</h3>
                     </div>
                     <p className="text-xs text-slate-600">
-                      Dihitung dari persentase tarif menginap malam pertama (*first night rate*).
+                      Dihitung dari persentase tarif menginap malam pertama.
                     </p>
 
                     <div className="space-y-3">
@@ -359,7 +357,7 @@ export default function SettingsPage() {
                       <h3>Late Check-Out (LCO)</h3>
                     </div>
                     <p className="text-xs text-slate-600">
-                      Dihitung dari persentase tarif menginap malam terakhir (*last night rate*).
+                      Dihitung dari persentase tarif menginap malam terakhir.
                     </p>
 
                     <div className="space-y-3">
@@ -532,7 +530,7 @@ function UnitRow({ unit, onSave }) {
           onClick={handleSave}
           disabled={!hasChanged}
           size="sm"
-          className={`gap-1.5 rounded-lg text-xs font-medium transition-all ${
+          className={`gap-1.5 rounded-lg text-xs font-medium transition-colors ${
             hasChanged
               ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
               : "bg-slate-100 text-slate-400 cursor-not-allowed"

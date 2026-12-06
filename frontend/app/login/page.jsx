@@ -98,12 +98,6 @@ function LoginForm() {
           >
             {loading ? "Memproses..." : "Masuk ke Sistem"}
           </Button>
-
-          <div className="pt-2 border-t border-slate-100 text-center text-xs text-slate-500">
-            <p>Default Login Demo:</p>
-            <p className="font-mono mt-1">Admin: admin / admin123</p>
-            <p className="font-mono">Staff: staff / staff123</p>
-          </div>
         </form>
       </div>
     </main>

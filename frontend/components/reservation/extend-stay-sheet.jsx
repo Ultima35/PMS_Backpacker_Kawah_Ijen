@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { CalendarPlus, AlertCircle, CheckCircle2, BedDouble, Calendar } from "lucide-react";
+import { CalendarPlus, AlertCircle } from "lucide-react";
 
 export default function ExtendStaySheet({
   isOpen,
@@ -48,7 +48,7 @@ export default function ExtendStaySheet({
 
       const res = await api.post(`/v1/reservations/${reservationId}/extend`, payload);
       if (res.data?.success) {
-        onSuccess(res.data.message || "Berhasil memperpanjang menginap!");
+        onSuccess(res.data.message || "Masa inap berhasil diperpanjang.");
         onClose();
       }
     } catch (err) {
@@ -109,7 +109,7 @@ export default function ExtendStaySheet({
                   key={n}
                   type="button"
                   onClick={() => setAdditionalNights(n)}
-                  className={`py-2.5 rounded-xl text-xs font-bold transition-all border ${
+                  className={`py-2.5 rounded-xl text-xs font-semibold transition-colors border ${
                     additionalNights === n
                       ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
                       : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
@@ -126,7 +126,7 @@ export default function ExtendStaySheet({
             <span className="text-xs font-semibold text-indigo-900">
               Total Biaya Tambahan ({additionalNights} malam):
             </span>
-            <span className="text-base font-extrabold text-indigo-700">
+            <span className="text-base font-semibold text-indigo-700 tabular-nums">
               {formatRupiah(totalCost)}
             </span>
           </div>
