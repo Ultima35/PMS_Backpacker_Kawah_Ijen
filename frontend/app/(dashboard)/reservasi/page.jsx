@@ -69,20 +69,23 @@ export default function ReservationsPage() {
             Kelola seluruh pemesanan kamar dan dormitory Backpacker Kawah Ijen.
           </p>
         </div>
-        <Link href="/reservasi/new">
-          <Button className="bg-indigo-600 hover:bg-indigo-700 gap-2">
+        <Button asChild className="bg-indigo-600 hover:bg-indigo-700 gap-2">
+          <Link href="/reservasi/new">
             <Plus className="w-4 h-4" />
             <span>Buat Reservasi</span>
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
 
       {/* Filter and Search Bar */}
       <Card className="border-slate-200 shadow-sm">
         <CardContent className="p-4 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
             <Input
+              id="reservation-search"
+              name="search"
+              aria-label="Cari kode booking atau nama tamu"
               placeholder="Cari kode booking atau nama tamu..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -92,6 +95,9 @@ export default function ReservationsPage() {
 
           <div className="flex gap-2">
             <select
+              id="reservation-status-filter"
+              name="status"
+              aria-label="Filter status reservasi"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="h-10 px-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -105,6 +111,9 @@ export default function ReservationsPage() {
             </select>
 
             <select
+              id="reservation-channel-filter"
+              name="channel"
+              aria-label="Filter channel pemesanan"
               value={channelFilter}
               onChange={(e) => setChannelFilter(e.target.value)}
               className="h-10 px-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -131,7 +140,7 @@ export default function ReservationsPage() {
             <div className="p-12 text-center text-slate-500">
               <CalendarCheck2 className="w-10 h-10 text-slate-300 mx-auto mb-2" />
               <p className="font-semibold text-slate-700">Tidak ada reservasi ditemukan</p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-slate-600 mt-1">
                 Ubah kata kunci pencarian atau buat reservasi baru.
               </p>
             </div>
@@ -165,7 +174,7 @@ export default function ReservationsPage() {
                           <div className="font-semibold text-slate-900">
                             {res.guest?.full_name || "-"}
                           </div>
-                          <div className="text-xs text-slate-400">
+                          <div className="text-xs text-slate-600">
                             {res.guest?.phone_whatsapp || ""}
                           </div>
                         </td>
@@ -188,11 +197,11 @@ export default function ReservationsPage() {
                           <StatusBadge status={res.payment_status} type="payment" />
                         </td>
                         <td className="px-5 py-4 text-right">
-                          <Link href={`/reservasi/${res.id}`}>
-                            <Button variant="outline" size="sm" className="h-8 text-xs">
+                          <Button asChild variant="outline" size="sm" className="h-8 text-xs">
+                            <Link href={`/reservasi/${res.id}`}>
                               Kelola
-                            </Button>
-                          </Link>
+                            </Link>
+                          </Button>
                         </td>
                       </tr>
                     );

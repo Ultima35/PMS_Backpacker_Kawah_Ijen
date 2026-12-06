@@ -57,13 +57,15 @@ export default function Sidebar({ open, setOpen }) {
               <Hotel className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-bold text-sm tracking-wide text-white leading-tight">
+              <p className="font-bold text-sm tracking-wide text-white leading-tight">
                 BKIHD PMS
-              </h1>
+              </p>
               <p className="text-[11px] text-slate-400">Backpacker Kawah Ijen</p>
             </div>
           </Link>
           <button
+            type="button"
+            aria-label="Tutup menu navigasi"
             onClick={() => setOpen(false)}
             className="p-1 text-slate-400 hover:text-white lg:hidden"
           >
@@ -72,7 +74,7 @@ export default function Sidebar({ open, setOpen }) {
         </div>
 
         {/* Navigation links */}
-        <div className="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
+        <nav aria-label="Menu utama" className="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
           <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-3 mb-2">
             Operasional
           </div>
@@ -125,7 +127,7 @@ export default function Sidebar({ open, setOpen }) {
               })}
             </>
           )}
-        </div>
+        </nav>
 
         {/* User Card at bottom */}
         <div className="p-4 bg-slate-950 border-t border-slate-800">

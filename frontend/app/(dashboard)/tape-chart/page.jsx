@@ -78,14 +78,17 @@ export default function TapeChartPage() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center bg-white border border-slate-200 rounded-lg p-1 shadow-sm">
             <Button
+              type="button"
               variant="ghost"
               size="icon"
+              aria-label="7 hari sebelumnya"
               className="h-8 w-8"
               onClick={() => setStartDate((prev) => subDays(prev, 7))}
             >
               <ChevronLeft className="w-4 h-4" />
             </Button>
             <Button
+              type="button"
               variant="ghost"
               size="sm"
               className="h-8 text-xs font-semibold px-3"
@@ -94,8 +97,10 @@ export default function TapeChartPage() {
               Hari Ini
             </Button>
             <Button
+              type="button"
               variant="ghost"
               size="icon"
+              aria-label="7 hari berikutnya"
               className="h-8 w-8"
               onClick={() => setStartDate((prev) => addDays(prev, 7))}
             >

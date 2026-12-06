@@ -479,7 +479,7 @@ function UnitRow({ unit, onSave }) {
       </td>
       <td className="px-5 py-4">
         <p className="font-semibold text-slate-800">{unit.unit_name}</p>
-        <p className="text-xs text-slate-400">{unit.room_type_label || (isDorm ? "Dormitory Bed" : "Private Room")}</p>
+        <p className="text-xs text-slate-600">{unit.room_type_label || (isDorm ? "Dormitory Bed" : "Private Room")}</p>
       </td>
       <td className="px-5 py-4">
         {isDorm ? (
@@ -500,7 +500,7 @@ function UnitRow({ unit, onSave }) {
       </td>
       <td className="px-5 py-4">
         <div className="flex items-center gap-1.5">
-          <span className="text-xs font-semibold text-slate-400">Rp</span>
+          <span className="text-xs font-semibold text-slate-600">Rp</span>
           <input
             type="number"
             step="5000"
@@ -563,7 +563,7 @@ function ChannelFeeEditor({ channel, isDirect, onSave }) {
           <Lock className="w-4 h-4 text-slate-400" />
           <span className="font-medium">Komisi: 0.00% (Direct)</span>
         </div>
-        <span className="text-[11px] text-slate-400">Tidak ada potongan</span>
+        <span className="text-[11px] text-slate-600">Tidak ada potongan</span>
       </div>
     );
   }

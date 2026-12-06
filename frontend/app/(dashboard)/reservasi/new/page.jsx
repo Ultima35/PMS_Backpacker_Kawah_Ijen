@@ -179,8 +179,10 @@ export default function NewReservationPage() {
       {/* Header */}
       <div className="flex items-center gap-3">
         <Button
+          type="button"
           variant="ghost"
           size="icon"
+          aria-label="Kembali"
           onClick={() => router.back()}
           className="rounded-full"
         >

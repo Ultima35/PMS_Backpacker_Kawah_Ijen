@@ -172,7 +172,7 @@ export default function TransactionsPage() {
           <CardContent className="pt-4 flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold text-slate-500 uppercase">Kas Masuk (In)</p>
-              <p className="text-xl font-bold text-emerald-600 mt-1">
+              <p className="text-xl font-bold text-emerald-700 mt-1">
                 + {formatRupiah(totalIn)}
               </p>
             </div>
@@ -215,10 +215,13 @@ export default function TransactionsPage() {
       <Card className="border-slate-200 shadow-sm">
         <CardContent className="p-4 flex flex-col sm:flex-row gap-3 items-center justify-between">
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <span className="text-xs font-medium text-slate-500 whitespace-nowrap">
+            <Label htmlFor="transaction-date" className="text-xs font-medium text-slate-600 whitespace-nowrap">
               Pilih Tanggal:
-            </span>
+            </Label>
             <Input
+              id="transaction-date"
+              name="date"
+              aria-label="Pilih tanggal transaksi"
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
@@ -227,10 +230,13 @@ export default function TransactionsPage() {
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <span className="text-xs font-medium text-slate-500 whitespace-nowrap">
+            <Label htmlFor="transaction-type-filter" className="text-xs font-medium text-slate-600 whitespace-nowrap">
               Tipe Transaksi:
-            </span>
+            </Label>
             <select
+              id="transaction-type-filter"
+              name="type"
+              aria-label="Filter tipe transaksi"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
               className="h-9 px-3 bg-white border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -298,7 +304,7 @@ export default function TransactionsPage() {
                       <td
                         className={`px-5 py-3 text-right font-bold text-sm ${
                           t.cash_flow_direction === "CASH_IN"
-                            ? "text-emerald-600"
+                            ? "text-emerald-700"
                             : "text-rose-600"
                         }`}
                       >

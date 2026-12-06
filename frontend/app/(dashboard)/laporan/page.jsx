@@ -314,7 +314,7 @@ export default function ReportsPage() {
                             <td className="px-5 py-3 text-right text-rose-600 font-medium">
                               - {formatRupiah(ch.ota_fee)}
                             </td>
-                            <td className="px-5 py-3 text-right font-bold text-emerald-600">
+                            <td className="px-5 py-3 text-right font-bold text-emerald-700">
                               {formatRupiah(ch.net_amount)}
                             </td>
                           </tr>

@@ -174,7 +174,7 @@ export default function GuestsPage() {
                             href={`https://wa.me/${g.phone_whatsapp.replace(/\D/g, "")}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 text-emerald-600 hover:underline"
+                            className="inline-flex items-center gap-1.5 text-emerald-700 hover:underline"
                           >
                             <Phone className="w-3.5 h-3.5" />
                             <span>{g.phone_whatsapp}</span>

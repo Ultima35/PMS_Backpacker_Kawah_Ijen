@@ -135,34 +135,42 @@ export default function TapeChartGrid({ units, availabilityData, startDate, days
 
                     let cellColor = "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200";
                     let label = "Buka";
+                    let statusText = "Tersedia";
 
                     if (booking) {
                       const resStatus = booking.reservation?.reservation_status;
                       if (resStatus === "CHECKED_IN") {
                         cellColor = "bg-emerald-600 hover:bg-emerald-700 text-white font-medium";
                         label = "In";
+                        statusText = `Checked In (${booking.reservation?.guest?.full_name || "Tamu"})`;
                       } else if (resStatus === "HOUSE_USE") {
                         cellColor = "bg-purple-600 hover:bg-purple-700 text-white font-medium";
                         label = "HU";
+                        statusText = "House Use";
                       } else {
                         cellColor = "bg-blue-500 hover:bg-blue-600 text-white font-medium";
                         label = "Res";
+                        statusText = `Reserved (${booking.reservation?.guest?.full_name || "Tamu"})`;
                       }
                     }
+
+                    const cellAriaLabel = `${unit.unit_name}, ${format(d, "d MMMM yyyy", { locale: id })}, ${statusText}`;
 
                     return (
                       <td
                         key={dIdx}
-                        onClick={() => handleCellClick(unit, d, booking)}
-                        className={`p-1.5 text-center border-r border-slate-100 cursor-pointer transition-all ${
+                        className={`p-1.5 text-center border-r border-slate-100 ${
                           isToday ? "ring-1 ring-inset ring-indigo-300" : ""
                         }`}
                       >
-                        <div
-                          className={`w-full h-8 rounded flex items-center justify-center text-[11px] shadow-xs ${cellColor}`}
+                        <button
+                          type="button"
+                          onClick={() => handleCellClick(unit, d, booking)}
+                          aria-label={cellAriaLabel}
+                          className={`w-full h-8 rounded flex items-center justify-center text-[11px] shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-1 ${cellColor}`}
                         >
                           {label}
-                        </div>
+                        </button>
                       </td>
                     );
                   })}

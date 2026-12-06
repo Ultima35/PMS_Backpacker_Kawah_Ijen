@@ -1,4 +1,11 @@
+import { Inter } from "next/font/google";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 export const metadata = {
   title: "PMS Backpacker Kawah Ijen",
@@ -8,13 +15,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="id" suppressHydrationWarning>
-      <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="font-[Inter] antialiased min-h-screen">
+      <body className={`${inter.className} antialiased min-h-screen`}>
         {children}
       </body>
     </html>

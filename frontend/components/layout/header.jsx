@@ -11,6 +11,8 @@ export default function Header({ setSidebarOpen }) {
     <header className="sticky top-0 z-30 flex items-center justify-between h-16 px-4 sm:px-6 bg-white border-b border-slate-200 shadow-sm">
       <div className="flex items-center gap-3">
         <button
+          type="button"
+          aria-label="Buka menu navigasi"
           onClick={() => setSidebarOpen(true)}
           className="p-2 -ml-2 text-slate-600 rounded-md hover:bg-slate-100 lg:hidden"
         >
@@ -41,6 +43,7 @@ export default function Header({ setSidebarOpen }) {
           variant="outline"
           size="sm"
           onClick={logout}
+          aria-label="Keluar"
           className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 flex items-center gap-1.5"
         >
           <LogOut className="w-4 h-4" />

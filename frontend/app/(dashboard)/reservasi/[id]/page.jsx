@@ -448,7 +448,7 @@ export default function ReservationDetailPage() {
             </CardHeader>
             <CardContent className="p-0">
               {(reservation.transactions || []).length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400">
+                <div className="p-6 text-center text-xs text-slate-600">
                   Belum ada transaksi pembayaran.
                 </div>
               ) : (
@@ -481,7 +481,7 @@ export default function ReservationDetailPage() {
                           <td
                             className={`px-4 py-3 text-right font-bold ${
                               t.cash_flow_direction === "CASH_IN"
-                                ? "text-emerald-600"
+                                ? "text-emerald-700"
                                 : "text-rose-600"
                             }`}
                           >
@@ -543,7 +543,7 @@ export default function ReservationDetailPage() {
               <div className="pt-3 border-t border-slate-200 space-y-2">
                 <div className="flex justify-between text-slate-600">
                   <span>Total Sudah Dibayar</span>
-                  <span className="font-semibold text-emerald-600">
+                  <span className="font-semibold text-emerald-700">
                     {formatRupiah(totalPaid)}
                   </span>
                 </div>
@@ -560,7 +560,7 @@ export default function ReservationDetailPage() {
                 <div className="p-3 bg-slate-50 rounded-lg flex justify-between items-center text-sm font-bold border border-slate-200">
                   <span className="text-slate-800">Sisa Tagihan:</span>
                   <span
-                    className={balanceDue <= 0 ? "text-emerald-600" : "text-rose-600"}
+                    className={balanceDue <= 0 ? "text-emerald-700" : "text-rose-600"}
                   >
                     {formatRupiah(balanceDue <= 0 ? 0 : balanceDue)}
                   </span>
@@ -568,7 +568,7 @@ export default function ReservationDetailPage() {
               </div>
 
               {/* OTA & Net Info */}
-              <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-400 space-y-1">
+              <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-600 space-y-1">
                 <div className="flex justify-between">
                   <span>Komisi OTA Channel</span>
                   <span>- {formatRupiah(reservation.ota_fee_amount)}</span>

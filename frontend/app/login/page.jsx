@@ -35,15 +35,15 @@ function LoginForm() {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-900 items-center justify-center p-4">
+    <main className="flex min-h-screen bg-slate-900 items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-100">
         <div className="bg-indigo-600 p-8 text-white text-center">
           <div className="inline-flex p-3 bg-white/10 rounded-xl mb-3">
             <Hotel className="w-8 h-8 text-white" />
           </div>
-          <h2 className="text-xl font-bold tracking-tight">
+          <h1 className="text-xl font-bold tracking-tight">
             PMS Backpacker Kawah Ijen
-          </h2>
+          </h1>
           <p className="text-xs text-indigo-100 mt-1">
             Homestay & Dormitory Management System
           </p>
@@ -65,6 +65,7 @@ function LoginForm() {
                 id="username"
                 type="text"
                 required
+                autoComplete="username"
                 placeholder="Masukkan username"
                 className="pl-9"
                 value={username}
@@ -81,6 +82,7 @@ function LoginForm() {
                 id="password"
                 type="password"
                 required
+                autoComplete="current-password"
                 placeholder="Masukkan password"
                 className="pl-9"
                 value={password}
@@ -104,7 +106,7 @@ function LoginForm() {
           </div>
         </form>
       </div>
-    </div>
+    </main>
   );
 }
 
